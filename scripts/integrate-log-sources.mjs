@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Curated navigation associations only; never infer telemetry coverage from text matches.
 import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs';
-import {resolve,join,dirname} from 'node:path';
+import {resolve,join} from 'node:path';
 const args=process.argv.slice(2),root=process.cwd(),site=resolve(args.includes('--site')?args[args.indexOf('--site')+1]:root);
 const mappings=[
  ["articles/read/2025/2025-02-24-soc-tier-1-the-complete-onboarding-guide-to-security-monitoring-and-incident-response-824a1dfe4476/index.html", ["windows-security-4624", "linux-sshd", "cisco-asa-connections"]],
@@ -26,6 +26,26 @@ const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&q
 for(const [path,ids] of mappings){const file=join(site,path);if(!existsSync(file)){receipts.push({path,status:'not-present-in-this-build'});continue;}
  const links=ids.map(id=>{const r=sources.find(r=>r.id===id);if(!r)throw Error('Unknown log source '+id);return `<a href="/log-sources/${id}/">${esc(r.title)}</a>`;}).join(' · ');
  const block=`<!-- log-sources:start --><section class="ttp-ecosystem-links" data-log-source-crosslinks="/${path.replace(/index.html$/,'').replace(/\/$/,'')}" aria-label="Native security log sources"><h2>Native security log sources</h2><p>Use the <a href="/log-sources/">Security Log-Source Library</a> for grouped producers, attributed native samples, field structure and collection limits. These source-format references support research; they do not establish deployed coverage or detector effectiveness.</p><p>${links}</p></section><!-- log-sources:end -->`;
- let html=readFileSync(file,'utf8');html=html.replace(/<!-- log-sources:start -->[\s\S]*?<!-- log-sources:end -->/g,'');if(!html.includes('</main>'))throw Error('Missing main '+path);const anchor=html.includes('<!-- anomaly-atlas:start -->')?'<!-- anomaly-atlas:start -->':'</main>';html=html.replace(anchor,block+anchor);if(path.startsWith('articles/')&&!html.includes('/assets/log-source-crosslinks.js'))html=html.replace('</body>','<script src="/assets/log-source-crosslinks.js" defer></script></body>');writeFileSync(file,html);receipts.push({path,status:'linked',profiles:ids,links:ids.map(id=>({id,title:sources.find(r=>r.id===id).title}))});
+ const archiveArticle=path.startsWith('articles/read/');
+ let html=readFileSync(file,'utf8').replace(/<!-- log-sources:start -->[\s\S]*?<!-- log-sources:end -->/g,'');
+ if(archiveArticle){
+  // The archive's <main> is a flex shell; append inside its reading column.
+  const main=html.match(/<main(?=\s|>)[\s\S]*?<\/main>/i);
+  const article=main?.[0].match(/<article(?=\s|>)[\s\S]*?<\/article>/i);
+  if(!article)throw Error('Missing archive article inside main: '+path);
+  const index=main.index+article.index+article[0].length-'</article>'.length;
+  html=html.slice(0,index)+block+html.slice(index);
+ }else{
+  if(!html.includes('</main>'))throw Error('Missing main '+path);
+  const anchor=html.includes('<!-- anomaly-atlas:start -->')?'<!-- anomaly-atlas:start -->':'</main>';
+  html=html.replace(anchor,block+anchor);
+ }
+ if(archiveArticle){
+  const loader='<script src="/assets/log-source-crosslinks.js?v=article-column-1" defer></script>';
+  const oldLoader=/<script\b(?=[^>]*\bsrc=(["'])\/assets\/log-source-crosslinks\.js(?:\?[^"']*)?\1)[^>]*>\s*<\/script>/gi;
+  html=html.replace(oldLoader,'').replace('</body>',loader+'</body>');
+ }
+ writeFileSync(file,html);
+ receipts.push({path,status:'linked',profiles:ids,links:ids.map(id=>({id,title:sources.find(r=>r.id===id).title}))});
 }
 mkdirSync(join(site,'data'),{recursive:true});writeFileSync(join(site,'data/log-source-crosslinks.json'),JSON.stringify(receipts,null,2)+'\n');console.log('Log-source crosslinks:',receipts.filter(x=>x.status==='linked').length);
