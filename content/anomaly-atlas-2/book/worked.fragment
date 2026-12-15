@@ -1,0 +1,184 @@
+<h3 id="worked-password-spray">Linking a sign-in to earlier failures</h3>
+<h4 id="worked-password-spray-hypothesis">Hypothesis</h4>
+<p>A tenant-local failure burst across multiple identities and sources is followed by success for an identity actually attempted in that burst. This is an investigation candidate, not proof that the successful account was compromised.</p>
+<h4 id="worked-password-spray-required-fields-and-collection">Required fields and collection</h4>
+<p>Normalized table: <strong>SigninEvents</strong>. These are adapter contracts, not vendor-native connector guarantees.</p>
+<pre tabindex="0"><code class="language-text">TimeGenerated:datetime,TenantId:string,UserId:string,EventId:string,IPAddress:string,ResultType:string
+</code></pre>
+<p><a href="https://1200km.com/articles/research/anomaly-validation/contracts.json">Full normalized contracts</a> · <a href="#5-detection-by-log-source-and-security-device">Collection requirements</a>.</p>
+<h4 id="worked-password-spray-existing-query-and-model">Existing query and model</h4>
+<p>The existing fixed 15-minute bin requires at least six 50126 failures, three accounts and two sources, then completed success (0) after that identity’s last failure within 30 minutes.</p>
+<p><a href="#distributed-password-spray--rate-and-shape">Read the maintained query in context</a> · <a href="https://1200km.com/articles/research/anomaly-validation/password-spray.kql">Download unchanged KQL</a>.</p>
+<h4 id="worked-password-spray-positive-and-benign-or-boundary-fixtures">Positive and benign or boundary fixtures</h4>
+<p>These rows come from the existing functional report. Expected and actual values describe selected logic behavior, not real-world accuracy.</p>
+<div class="aa-table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th>Existing fixture</th>
+<th>Expected output</th>
+<th>Reported observed output</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spray-success-after-own-failures</code></td>
+<td><code>[[&quot;tenant1&quot;,&quot;u0&quot;,&quot;s1&quot;]]</code></td>
+<td><code>[[&quot;tenant1&quot;,&quot;u0&quot;,&quot;s1&quot;]]</code></td>
+<td>Reported pass</td>
+</tr>
+<tr>
+<td><code>spray-unrelated-user</code></td>
+<td><code>[]</code></td>
+<td><code>[]</code></td>
+<td>Reported pass</td>
+</tr>
+<tr>
+<td><code>spray-other-tenant</code></td>
+<td><code>[]</code></td>
+<td><code>[]</code></td>
+<td>Reported pass</td>
+</tr>
+<tr>
+<td><code>spray-50140-not-success</code></td>
+<td><code>[]</code></td>
+<td><code>[]</code></td>
+<td>Reported pass</td>
+</tr>
+<tr>
+<td><code>spray-fixed-bin-boundary-known-blind-spot</code></td>
+<td><code>[]</code></td>
+<td><code>[]</code></td>
+<td>Reported pass</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="https://1200km.com/articles/research/anomaly-validation/functional-results.json">Original functional report</a> · <a href="https://github.com/anpa1200/medium-blog-navigation/blob/a94750828ed75dbce4c1e9a9f4ea1994fa785943/research/anomaly-validation/run_validation.py">Exact fixture construction</a>.</p>
+<h4 id="worked-password-spray-safe-reproduction-and-limits">Safe reproduction and limits</h4>
+<p>Start with the <a href="https://1200km.com/articles/research/anomaly-validation/README.md">offline reproduction README</a>. Its standard-library checks parse fixtures and recorded data; they do not execute attack commands. An engine replay is a separate opt-in workflow and was not run in this change.</p>
+<p>Shared proxies and outages can resemble a burst. Failure-only, low-volume, unresolved-identity and cross-bin activity can be missed. The boundary fixture deliberately expects no result; a passing regression does not mean the attack was detected.</p>
+<h3 id="worked-saas-downloads">SaaS downloads and incomplete collection</h3>
+<h4 id="worked-saas-downloads-hypothesis">Hypothesis</h4>
+<p>A user’s complete observed UTC-day download count differs materially from that same tenant/user’s historical daily counts. Missing collection must remain missing, not become an observed zero.</p>
+<h4 id="worked-saas-downloads-required-fields-and-collection">Required fields and collection</h4>
+<p>Normalized table: <strong>DailyDownloads</strong>. These are adapter contracts, not vendor-native connector guarantees.</p>
+<pre tabindex="0"><code class="language-text">TenantId:string,UserId:string,Day:datetime,Count:long,Complete:bool
+</code></pre>
+<p><a href="https://1200km.com/articles/research/anomaly-validation/contracts.json">Full normalized contracts</a> · <a href="#5-detection-by-log-source-and-security-device">Collection requirements</a>.</p>
+<h4 id="worked-saas-downloads-existing-query-and-model">Existing query and model</h4>
+<p>Use the existing median/MAD example and explicit zero-MAD policy over comparable complete daily rows; preserve insufficient-history and missing-telemetry states instead of dropping the entity. Counts are audit events, not unique files or bytes.</p>
+<p><a href="#saas-bulk-download-anomaly-m365-sharepoint--onedrive">Read the maintained query in context</a> · <a href="https://1200km.com/articles/research/anomaly-validation/bulk-download.kql">Download unchanged KQL</a>.</p>
+<h4 id="worked-saas-downloads-positive-and-benign-or-boundary-fixtures">Positive and benign or boundary fixtures</h4>
+<p>These rows come from the existing functional report. Expected and actual values describe selected logic behavior, not real-world accuracy.</p>
+<div class="aa-table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th>Existing fixture</th>
+<th>Expected output</th>
+<th>Reported observed output</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bulk-zero-mad-spike</code></td>
+<td><code>[[&quot;above-baseline&quot;]]</code></td>
+<td><code>[[&quot;above-baseline&quot;]]</code></td>
+<td>Reported pass</td>
+</tr>
+<tr>
+<td><code>bulk-zero-mad-small-change</code></td>
+<td><code>[[&quot;within-baseline&quot;]]</code></td>
+<td><code>[[&quot;within-baseline&quot;]]</code></td>
+<td>Reported pass</td>
+</tr>
+<tr>
+<td><code>bulk-cold-start</code></td>
+<td><code>[[&quot;insufficient-history&quot;]]</code></td>
+<td><code>[[&quot;insufficient-history&quot;]]</code></td>
+<td>Reported pass</td>
+</tr>
+<tr>
+<td><code>bulk-missing-history-not-zero</code></td>
+<td><code>[[&quot;insufficient-history&quot;]]</code></td>
+<td><code>[[&quot;insufficient-history&quot;]]</code></td>
+<td>Reported pass</td>
+</tr>
+<tr>
+<td><code>bulk-current-outage</code></td>
+<td><code>[[&quot;missing-telemetry&quot;]]</code></td>
+<td><code>[[&quot;missing-telemetry&quot;]]</code></td>
+<td>Reported pass</td>
+</tr>
+<tr>
+<td><code>bulk-current-null-count</code></td>
+<td><code>[[&quot;missing-telemetry&quot;]]</code></td>
+<td><code>[[&quot;missing-telemetry&quot;]]</code></td>
+<td>Reported pass</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="https://1200km.com/articles/research/anomaly-validation/functional-results.json">Original functional report</a> · <a href="https://github.com/anpa1200/medium-blog-navigation/blob/a94750828ed75dbce4c1e9a9f4ea1994fa785943/research/anomaly-validation/run_validation.py">Exact fixture construction</a>.</p>
+<h4 id="worked-saas-downloads-safe-reproduction-and-limits">Safe reproduction and limits</h4>
+<p>Start with the <a href="https://1200km.com/articles/research/anomaly-validation/README.md">offline reproduction README</a>. Its standard-library checks parse fixtures and recorded data; they do not execute attack commands. An engine replay is a separate opt-in workflow and was not run in this change.</p>
+<p>Approved migrations, backups and workload changes can explain a spike. The fixture threshold is illustrative. Independent completeness monitoring and a native connector adapter are required; no SaaS production negative corpus or connector is validated.</p>
+<h3 id="worked-kerberoasting">What a zero-match replay tells us</h3>
+<h4 id="worked-kerberoasting-hypothesis">Hypothesis</h4>
+<p>A principal requests successful service tickets for an unusually broad set of service identifiers in a bounded window. This breadth hypothesis cannot cover every Kerberoasting execution.</p>
+<h4 id="worked-kerberoasting-required-fields-and-collection">Required fields and collection</h4>
+<p>Normalized table: <strong>WindowsEvents</strong>. These are adapter contracts, not vendor-native connector guarantees.</p>
+<pre tabindex="0"><code class="language-text">TimeGenerated:datetime,Computer:string,EvidenceId:string,EventID:int,Principal:string,SourceIP:string,LogonId:string,AccessMask:long,ObjectType:string,Properties:string,ServiceName:string,EncryptionType:string,ResultCode:string,LogonType:int,LogonProcess:string,AuthenticationPackage:string
+</code></pre>
+<p><a href="https://1200km.com/articles/research/anomaly-validation/contracts.json">Full normalized contracts</a> · <a href="#5-detection-by-log-source-and-security-device">Collection requirements</a>.</p>
+<h4 id="worked-kerberoasting-existing-query-and-model">Existing query and model</h4>
+<p>The existing query filters successful 4769 events, deduplicates evidence, includes AES, excludes krbtgt and requires five distinct services in 15 minutes.</p>
+<p><a href="#kerberoasting--rc4-tgs-volume">Read the maintained query in context</a> · <a href="https://1200km.com/articles/research/anomaly-validation/kerberoasting.kql">Download unchanged KQL</a>.</p>
+<h4 id="worked-kerberoasting-positive-and-benign-or-boundary-fixtures">Positive and benign or boundary fixtures</h4>
+<p>These rows come from the existing functional report. Expected and actual values describe selected logic behavior, not real-world accuracy.</p>
+<div class="aa-table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th>Existing fixture</th>
+<th>Expected output</th>
+<th>Reported observed output</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kerberoast-aes-breadth</code></td>
+<td><code>[[&quot;user&quot;,5]]</code></td>
+<td><code>[[&quot;user&quot;,5]]</code></td>
+<td>Reported pass</td>
+</tr>
+<tr>
+<td><code>kerberoast-machine-principal-not-hidden</code></td>
+<td><code>[[&quot;computer$&quot;,5]]</code></td>
+<td><code>[[&quot;computer$&quot;,5]]</code></td>
+<td>Reported pass</td>
+</tr>
+<tr>
+<td><code>kerberoast-low-volume-known-blind-spot</code></td>
+<td><code>[]</code></td>
+<td><code>[]</code></td>
+<td>Reported pass</td>
+</tr>
+<tr>
+<td><code>kerberoast-krbtgt-not-counted</code></td>
+<td><code>[]</code></td>
+<td><code>[]</code></td>
+<td>Reported pass</td>
+</tr>
+<tr>
+<td><code>kerberoast-repeated-service-not-breadth</code></td>
+<td><code>[]</code></td>
+<td><code>[]</code></td>
+<td>Reported pass</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Reported public-recording observation:</strong> one input 4769 record, zero query output rows. The recording is not repeated or modified to force a match. See the <a href="https://github.com/anpa1200/medium-blog-navigation/blob/a94750828ed75dbce4c1e9a9f4ea1994fa785943/research/anomaly-validation/datasets.json">pinned recording manifest</a>.</p>
+<p><a href="https://1200km.com/articles/research/anomaly-validation/functional-results.json">Original functional report</a> · <a href="https://github.com/anpa1200/medium-blog-navigation/blob/a94750828ed75dbce4c1e9a9f4ea1994fa785943/research/anomaly-validation/run_validation.py">Exact fixture construction</a>.</p>
+<h4 id="worked-kerberoasting-safe-reproduction-and-limits">Safe reproduction and limits</h4>
+<p>Start with the <a href="https://1200km.com/articles/research/anomaly-validation/README.md">offline reproduction README</a>. Its standard-library checks parse fixtures and recorded data; they do not execute attack commands. An engine replay is a separate opt-in workflow and was not run in this change.</p>
+<p>The pinned public recording has one input record and zero output rows: it is below the breadth threshold. That is a known miss, not evidence of benignness. Repeated requests for one service and low-volume activity remain outside the rule; machine principals are not automatically excluded.</p>

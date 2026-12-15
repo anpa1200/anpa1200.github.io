@@ -1,0 +1,782 @@
+<p>An unusual login, a new process relationship, or a sudden data export can be an investigation lead. None proves an intrusion on its own. This research connects statistical anomaly concepts to documented attacker behavior, explains which logs could expose that behavior, and makes the limits of each interpretation explicit.</p>
+<p>The research below brings together documented investigations, proposed detection logic, tests on controlled inputs and a study using synthetic data. Each example explains what the available records support and where the evidence runs out.</p>
+<!--F01-->
+<h2 id="1-the-hypothesis--scope-and-definitions">The Hypothesis — Scope and Definitions</h2>
+<p>The claim that malicious activity creates detectable anomaly patterns underpins UEBA platforms, ML-based SIEM analytics, network traffic analysis tools, and a large portion of behavioural detection engineering practice.</p>
+<p>The operational hypothesis is conditional: some malicious behavior differs measurably from a suitable baseline in available telemetry. This selected case series does not establish how often that holds across attacks or enterprises. Absence of an anomaly may reflect ordinary-looking malicious behavior, the wrong comparison population or missing observations.</p>
+<h3 id="11-definitions">1.1 Definitions</h3>
+<p><strong>Anomaly.</strong> NIST SP 800–94 defines anomaly-based intrusion detection as the comparison of normal activity profiles against observed events to identify significant deviations<a href="https://csrc.nist.gov/pubs/sp/800/94/final">[1]</a>. In operational terms, an anomaly is a measurable deviation from one or more baselines: an entity baseline (this user, this host), a peer baseline (users in this role, hosts in this class), a temporal baseline (activity at this time of day), a relationship model (who normally communicates with whom), or an event-sequence model (what normally follows what).</p>
+<h4 id="anomaly-form-point">Point anomaly</h4>
+<p>A single data instance that is anomalous relative to the rest of the data (Chandola et al., 2009)<a href="https://dl.acm.org/doi/10.1145/1541880.1541882">[2]</a>.
+<strong>Synthetic example:</strong> one observation lies far outside the rest of a fixed, explicitly defined univariate distribution. If its unusualness depends on that host's history or role, the analysis is also contextual; these interpretations need not be mutually exclusive.</p>
+<!--F02-->
+<h4 id="anomaly-form-contextual">Contextual anomaly</h4>
+<p>An instance that is anomalous only in a specific context<a href="https://dl.acm.org/doi/10.1145/1541880.1541882">[2]</a>.
+<strong>Synthetic example:</strong> an IFM backup operation on a domain controller outside the approved maintenance context differs from the same operation during a verified backup job. The host role, principal and purpose matter; the executable name alone is not a verdict.</p>
+<!--F03-->
+<h4 id="anomaly-form-collective">Collective anomaly</h4>
+<p>A collection of related instances that is anomalous together, even if each individual instance is not<a href="https://dl.acm.org/doi/10.1145/1541880.1541882">[2]</a>.
+<strong>Synthetic example:</strong> a sequence of individually ordinary authentication, permission and data-access events departs from an expected workflow when considered together. The sequence still needs benign alternatives and reliable event/entity correlation.</p>
+<!--F04-->
+<p><strong>Malicious-behaviour correlation.</strong> The analytical step that links an observed anomaly to an attacker goal, technique, or intrusion stage. An anomaly is not a verdict — it is evidence. A detection becomes operationally useful when that evidence is correlated with asset context, identity state, companion telemetry, or known adversary tradecraft.</p>
+<!--F05-->
+<h3 id="12-the-central-tension">1.2 The Central Tension</h3>
+<p>Malicious activity can be rare relative to ordinary enterprise events. <strong>Precision and false-positive rate are different quantities:</strong> precision is TP / (TP + FP), while false-positive rate is FP / (FP + TN). In an illustrative population of 1,000,000 benign events, a 1% false-positive rate produces 10,000 false alerts. If 100 malicious events are present and recall is 90%, the resulting 90 true alerts yield about 0.89% precision. These are explanatory numbers, not measured results. NIST SP 800–94 discusses the false positives caused by benign deviations from normal profiles<a href="https://csrc.nist.gov/pubs/sp/800/94/final">[1]</a>.</p>
+<p>Operational usefulness depends on the costs of misses and false alerts, available observability, and how the output changes an analyst's decision. Stable, role-appropriate baselines can help, but their value must be measured rather than inferred from a rarity score.</p>
+<!--F06-->
+<h2 id="2-taxonomy-of-anomaly-types">Taxonomy of Anomaly Types</h2>
+<p>The taxonomy below is an operational synthesis, not a standardized list of mutually exclusive classes. Its statistical foundation comes from <a href="https://dl.acm.org/doi/10.1145/1541880.1541882">Chandola et al.</a> [2] and <a href="https://csrc.nist.gov/pubs/sp/800/94/final">NIST SP 800–94</a> [1]. The <a href="#incident-primary-sources">incident-source register</a> supplies primary investigations for each type. One intrusion can produce several signals, and a proposed statistical interpretation is not itself a reported detector result.</p>
+<h3 id="anomaly-volumetric">2.1 Volumetric</h3>
+<p>Unusual amount of data or events over a defined observation window.</p>
+<p><strong>Telemetry contract:</strong> Directional flow counters, exports, object access or audit events; record whether units are bytes, objects, rows or events.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Compare aligned windows within a workload/role. Evaluate empirical quantiles or an appropriate location/scale model.</p>
+<p><strong>Benign alternatives and limits:</strong> Backups, reporting, synchronization and incident recovery can create large legitimate volumes.</p>
+<!--F07-->
+<p><strong>Evidence tags:</strong> <a href="#tag-cloud">Cloud and SaaS</a> · <a href="#tag-network">Network telemetry</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-point">point</a>, <a href="#anomaly-form-collective">collective</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-volumetric">Browse articles and guides: Volumetric</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-volumetric-unc5537-snowflake-2024">UNC5537 and Snowflake customer data theft</h4>
+<p><strong>Period:</strong> 2024. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Mandiant investigated stolen customer credentials used to access Snowflake instances and exfiltrate database records. <a href="https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion">Mandiant: UNC5537 Targets Snowflake Customer Instances for Data Theft and Extortion</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Compare exported rows or bytes with that account's job and warehouse workload. A large legitimate reporting job remains a competing explanation.</p>
+<p><strong>Telemetry to validate:</strong> Snowflake query and access history; export destinations; identity and warehouse context.</p>
+<p><strong>Boundary / competing explanation:</strong> The report does not provide a universal per-account volume threshold or a measured anomaly-detector success rate.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1078.004/">T1078.004 — Valid Accounts: Cloud Accounts</a></p>
+<h4 id="case-volumetric-rapid-reset-2023">HTTP/2 Rapid Reset DDoS campaign</h4>
+<p><strong>Period:</strong> August 2023. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Cloudflare reported HTTP/2 attacks reaching just above 201 million requests per second and automatic detection and mitigation. <a href="https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/">Cloudflare: HTTP/2 Rapid Reset: deconstructing the record-breaking attack</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> This is a documented extreme-load event. Separate total resource load from rate and compare it with service capacity and normal demand.</p>
+<p><strong>Telemetry to validate:</strong> Edge request counters, connection statistics, origin saturation and mitigation events.</p>
+<p><strong>Boundary / competing explanation:</strong> This is Cloudflare's measurement, not a generic enterprise threshold or independent validation of a particular model.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1499/">T1499 — Endpoint Denial of Service</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-frequency-rate">Frequency / Rate</a> · <a href="#anomaly-data-movement">Data Movement</a>. <a href="#topic-12-magnitude-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-09-18-ai-agent-vs-human-with-wireshark-six-malware-pcaps-put-to-the-test-63ffeaed97de/">AI Agent vs. Human with Wireshark: Six Malware PCAPs Put to the Test</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>A finance user whose historical complete 40-minute windows contain 20–50 download events produces 8,000 download events in a comparable window. Audit-event counts are not necessarily unique documents.</p>
+</li>
+<li>
+<p>A database server with stable nightly replication begins sending 12 GB of outbound traffic to an external IP at 03:12, far above its normal egress baseline.</p>
+</li>
+<li>
+<p>A workstation that usually makes fewer than 200 DNS requests per hour suddenly generates 9,000 queries, including many high-entropy subdomains.</p>
+</li>
+<li>
+<p>A cloud service account that typically reads a few dozen objects per day suddenly accesses 30,000 S3 objects in one session.</p>
+</li>
+<li>
+<p>A file server that normally changes 1–2 GB of data daily suddenly shows mass file modifications and deletions consistent with ransomware impact.</p>
+</li>
+</ul>
+<h3 id="anomaly-frequency-rate">2.2 Frequency / Rate</h3>
+<p>Unusual event frequency per entity and unit of observed time.</p>
+<p><strong>Telemetry contract:</strong> Authentication, API, process or DNS events, with collection completeness and event deduplication.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Measure count, duration, source diversity and target breadth. Check dispersion and seasonality before choosing a Poisson model.</p>
+<p><strong>Benign alternatives and limits:</strong> Retries, outages, load tests and shared gateways can resemble an attack burst.</p>
+<!--F08-->
+<p><strong>Evidence tags:</strong> <a href="#tag-identity">Identity and access</a> · <a href="#tag-network">Network telemetry</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-collective">collective</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-frequency-rate">Browse articles and guides: Frequency / Rate</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-frequency-rate-rapid-reset-2023">HTTP/2 Rapid Reset DDoS campaign</h4>
+<p><strong>Period:</strong> August 2023. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> The HTTP/2 campaign repeatedly opened and reset streams, letting relatively few connections generate exceptional request rates. <a href="https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/">Cloudflare: HTTP/2 Rapid Reset: deconstructing the record-breaking attack</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Measure stream creation and cancellation per connection and per target, not just source-IP counts. Distribution shape complements aggregate rate.</p>
+<p><strong>Telemetry to validate:</strong> HTTP/2-aware edge telemetry, reset counters and time-aligned request rates.</p>
+<p><strong>Boundary / competing explanation:</strong> Ordinary access logs may not expose frame-level resets; encrypted packet metadata alone is insufficient for this feature.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1499/">T1499 — Endpoint Denial of Service</a></p>
+<h4 id="case-frequency-rate-midnight-blizzard-2024">Midnight Blizzard compromise of Microsoft</h4>
+<p><strong>Period:</strong> Reported January 2024. <strong>Evidence:</strong> incident reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Microsoft described low-count password attempts against selected accounts through distributed residential proxies. <a href="https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/">Microsoft: Midnight Blizzard: Guidance for responders on nation-state attack</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> This is an evasion case for simple rate thresholds. Aggregate repeated targeting across sources, retaining the affected identities and observation window.</p>
+<p><strong>Telemetry to validate:</strong> Identity sign-in results, account IDs, source networks and provider risk signals.</p>
+<p><strong>Boundary / competing explanation:</strong> Do not claim that every tenant-local detector must fail or that unrelated successful logins prove compromise.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1110.003/">T1110.003 — Brute Force: Password Spraying</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-volumetric">Volumetric</a> · <a href="#anomaly-geographic-asn">Geographic / ASN</a>. <a href="#topic-14-rate-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-04-14-from-threat-intelligence-to-detection-a-practitioner-s-guide-2d930b168426/">From Threat Intelligence to Detection: A Practitioner’s Guide</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>A single user account generates 45 failed VPN logins in 6 minutes, far above its normal authentication rate.</p>
+</li>
+<li>
+<p>One API client that typically makes 2–3 requests per minute suddenly sends 1,200 token validation requests in 10 minutes.</p>
+</li>
+<li>
+<p>A workstation that usually launches a browser a few times per hour suddenly starts 300 PowerShell processes in 15 minutes.</p>
+</li>
+<li>
+<p>A host that normally performs low-volume name resolution suddenly issues hundreds of DNS queries per minute to many rare domains.</p>
+</li>
+<li>
+<p>A service account that usually accesses one mailbox at a time suddenly performs repeated read operations across dozens of mailboxes in a short window.</p>
+</li>
+</ul>
+<h3 id="anomaly-temporal">2.3 Temporal</h3>
+<p>Activity inconsistent with a defined time-of-day, shift or seasonal context.</p>
+<p><strong>Telemetry contract:</strong> Event-time identity, administration and workload logs plus time-zone and schedule context.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Compare like calendar periods; handle travel, daylight-saving changes and ingestion delay.</p>
+<p><strong>Benign alternatives and limits:</strong> On-call work, international teams and scheduled maintenance are legitimate alternatives.</p>
+<!--F09-->
+<p><strong>Evidence tags:</strong> <a href="#tag-network">Network telemetry</a> · <a href="#tag-endpoint">Endpoint telemetry</a> · <a href="#tag-ot">Operational technology</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-contextual">contextual</a>, <a href="#anomaly-form-collective">collective</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-temporal">Browse articles and guides: Temporal</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-temporal-sunburst-2020">SUNBURST in the SolarWinds supply-chain compromise</h4>
+<p><strong>Period:</strong> 2020. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> SUNBURST delayed activation and subsequently used DNS coordination and command-and-control traffic. <a href="https://cloud.google.com/blog/topics/threat-intelligence/sunburst-additional-technical-details/">Mandiant: SUNBURST Additional Technical Details</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Relate software installation, delayed first contact and later callbacks. The delay is an event-sequence feature, not an observable DNS anomaly while the implant is silent.</p>
+<p><strong>Telemetry to validate:</strong> Software deployment records, process-attributed network events and DNS timestamps.</p>
+<p><strong>Boundary / competing explanation:</strong> Dormancy without emitted telemetry cannot be scored from network traffic; normal update delays can look similar.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1071.004/">T1071.004 — Application Layer Protocol: DNS</a></p>
+<h4 id="case-temporal-industroyer2-2022">Industroyer2 attempted disruption of a Ukrainian energy provider</h4>
+<p><strong>Period:</strong> 8 April 2022. <strong>Evidence:</strong> incident reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> ESET documented Industroyer2 execution scheduled for 8 April 2022 at 16:10 UTC in an attempted attack on a Ukrainian energy provider. <a href="https://www.welivesecurity.com/2022/04/12/industroyer2-industroyer-reloaded/">ESET: Industroyer2: Industroyer reloaded</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Correlate the task's creation and scheduled execution with approved OT work and operational commands. Clock time alone does not make an event anomalous.</p>
+<p><strong>Telemetry to validate:</strong> Scheduled-task records, engineering-host process logs, OT commands and maintenance approvals.</p>
+<p><strong>Boundary / competing explanation:</strong> The public report establishes the scheduled time, not the site's full maintenance baseline or a successful temporal detection.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1053.005/">T1053.005 — Scheduled Task/Job: Scheduled Task</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-sequence">Sequence</a> · <a href="#anomaly-protocol-application">Protocol / Application Usage</a>. <a href="#topic-21-temporal-context-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-07-11-newest-detection-engineering-techniques-from-rules-to-validated-security-telemetry-a5ccb46d5556/">Newest Detection Engineering Techniques: From Rules to Validated Security Telemetry</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>An HR employee who normally logs in between 08:00–17:00 starts downloading sensitive employee records at 02:43 on a Sunday.</p>
+</li>
+<li>
+<p>A SaaS admin account that is typically active only during local business hours performs privilege changes at 03:10.</p>
+</li>
+<li>
+<p>A developer laptop that usually shows weekday activity suddenly initiates code repository access and cloud console actions during a national holiday.</p>
+</li>
+<li>
+<p>A server management account that normally runs scheduled maintenance at 01:00–02:00 begins executing admin actions at an unusual afternoon hour outside its normal service window.</p>
+</li>
+<li>
+<p>A user with a stable daytime pattern starts authenticating from the same device every night for several consecutive days, outside their historical baseline.</p>
+</li>
+</ul>
+<h3 id="anomaly-peer-group">2.4 Peer-Group</h3>
+<p>An entity differs from an explicitly defined comparison cohort.</p>
+<p><strong>Telemetry contract:</strong> Identity and asset inventory, role history, application use and access records.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Validate cohort membership, then compare distributions or fit a clustering model. TF-IDF can weight input features; it is not clustering itself.</p>
+<p><strong>Benign alternatives and limits:</strong> Role changes, small cohorts and incomplete personnel data can create misleading outliers.</p>
+<!--F10-->
+<p><strong>Evidence tags:</strong> <a href="#tag-identity">Identity and access</a> · <a href="#tag-insider">Insider risk</a> · <a href="#tag-cloud">Cloud and SaaS</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-contextual">contextual</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-peer-group">Browse articles and guides: Peer-Group</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-peer-group-twitter-insider">Twitter insider access for a foreign official</h4>
+<p><strong>Period:</strong> Conduct addressed in the 2022 Abouammo conviction. <strong>Evidence:</strong> incident reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> A jury convicted former Twitter media-partnerships manager Ahmad Abouammo over unlawful access and disclosure of user information. The indictment explains the job-duty boundary. <a href="https://www.justice.gov/archives/opa/pr/former-twitter-employee-found-guilty-acting-agent-foreign-government-and-unlawfully-sharing">US Department of Justice: Former Twitter Employee Found Guilty of Acting as an Agent of a Foreign Government and Unlawfully Sharing Twitter User Information</a>; <a href="https://www.justice.gov/usao-ndca/page/file/1299331/dl?inline=">US Department of Justice: Superseding indictment, United States v. Abouammo et al., filed July 28, 2020</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Compare sensitive-record access with employees having the same responsibilities, not with all staff who technically possess access.</p>
+<p><strong>Telemetry to validate:</strong> Internal user-data access logs, role assignments, case authorization and HR role history.</p>
+<p><strong>Boundary / competing explanation:</strong> Peer-group detection is an author-derived opportunity; the sources do not say a UEBA model discovered this case.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> Not forced: the public role-misuse evidence does not justify a specific technique mapping here.</p>
+<h4 id="case-peer-group-storm1283-2023">Storm-1283 OAuth-enabled cryptomining</h4>
+<p><strong>Period:</strong> Reported December 2023. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Microsoft reported that compromised access was used to create an OAuth application and deploy virtual machines for cryptomining. <a href="https://www.microsoft.com/en-us/security/blog/2023/12/12/threat-actors-misuse-oauth-applications-to-automate-financially-driven-attacks/">Microsoft: Threat actors misuse OAuth applications to automate financially driven attacks</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Compare application activity with applications having the same business function. VM creation may be abnormal for one cohort and routine for deployment automation.</p>
+<p><strong>Telemetry to validate:</strong> Application inventory, workload-identity logs, Azure Activity and approved deployment records.</p>
+<p><strong>Boundary / competing explanation:</strong> The comparison cohort and expected activity are not supplied by the incident report and must be established locally.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1496/">T1496 — Resource Hijacking</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-identity-access">Identity / Access</a> · <a href="#anomaly-data-movement">Data Movement</a>. <a href="#topic-8-peer-group-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-04-22-detecting-malicious-insider-activity-a-technical-detection-engineering-guide-3c3b41e95e82/">Detecting Malicious Insider Activity: A Technical Detection Engineering Guide</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>One finance employee accesses source code repositories and DevOps dashboards that no one else in the finance peer group normally uses.</p>
+</li>
+<li>
+<p>A single server in the same Windows server class begins spawning developer tools and compression utilities, unlike its peer servers.</p>
+</li>
+<li>
+<p>One sales user downloads 15 times more CRM records than others in the same department over the same week.</p>
+</li>
+<li>
+<p>A service account in a group of low-privilege automation accounts suddenly begins calling privileged admin APIs that its peers never invoke.</p>
+</li>
+<li>
+<p>One employee in a peer group of standard Microsoft 365 users starts creating mailbox forwarding rules and performing eDiscovery-like searches, unlike comparable users with the same role.</p>
+</li>
+</ul>
+<h3 id="anomaly-sequence">2.5 Sequence</h3>
+<p>An event sequence differs from an expected operational workflow.</p>
+<p><strong>Telemetry contract:</strong> Process ancestry, authentication, application actions, session identifiers and event time.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Use explicit sequence constraints or a validated sequence model; define allowed lateness and missing steps.</p>
+<p><strong>Benign alternatives and limits:</strong> Different legitimate workflows and timestamp disorder can produce the same apparent sequence.</p>
+<!--F11-->
+<p><strong>Evidence tags:</strong> <a href="#tag-identity">Identity and access</a> · <a href="#tag-endpoint">Endpoint telemetry</a> · <a href="#tag-cloud">Cloud and SaaS</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-collective">collective</a>, <a href="#anomaly-form-contextual">contextual</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-sequence">Browse articles and guides: Sequence</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-sequence-unc3944-saas">UNC3944 help-desk compromise and SaaS data theft</h4>
+<p><strong>Period:</strong> 2023–2024 investigations reported June 2024. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Mandiant described help-desk impersonation, MFA changes and subsequent access to privileged accounts and SaaS applications across its investigations. <a href="https://cloud.google.com/blog/topics/threat-intelligence/unc3944-targets-saas-applications/">Mandiant: UNC3944 Targets SaaS Applications</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Correlate reset, new-device enrollment, sign-in and expanded access on the same identity. Preserve ordering rather than merely counting co-occurring alerts.</p>
+<p><strong>Telemetry to validate:</strong> Help-desk tickets, IdP factor events, session records and SaaS audit logs.</p>
+<p><strong>Boundary / competing explanation:</strong> The report synthesizes multiple engagements; do not invent one victim timeline containing every reported technique.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1098.005/">T1098.005 — Account Manipulation: Device Registration</a></p>
+<h4 id="case-sequence-bazarcall-conti">BazarCall to Conti intrusion</h4>
+<p><strong>Period:</strong> 2021 case reported on 1 August. <strong>Evidence:</strong> incident reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> The DFIR Report traced a workbook-led intrusion through Trickbot, Cobalt Strike, discovery and lateral movement to later Conti deployment. <a href="https://thedfirreport.com/2021/08/01/bazarcall-to-conti-ransomware-via-trickbot-and-cobalt-strike/">The DFIR Report: BazarCall to Conti Ransomware via Trickbot and Cobalt Strike</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Link execution, discovery and remote activity by host and identity. A multi-stage sequence can warrant investigation before ransomware appears.</p>
+<p><strong>Telemetry to validate:</strong> Process trees, authentication records, service creation and endpoint/network timestamps.</p>
+<p><strong>Boundary / competing explanation:</strong> A rigid sequence requiring every stage will miss partial telemetry and different attack paths; evaluate missing-stage tolerance.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1087.002/">T1087.002 — Account Discovery: Domain Account</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-identity-access">Identity / Access</a> · <a href="#anomaly-parent-child">Parent-Child Execution</a>. <a href="#topic-60-sequence-order-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-04-14-from-threat-intelligence-to-detection-a-practitioner-s-guide-2d930b168426/">From Threat Intelligence to Detection: A Practitioner’s Guide</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>A user authenticates to a SaaS tenant, creates a new OAuth app, grants high-risk permissions, and then performs bulk data access in a sequence not seen in normal admin workflows.</p>
+</li>
+<li>
+<p>On a server, <code>powershell.exe</code> spawns <code>rundll32.exe</code>, which then launches a network connection to an external host—an execution chain that deviates from the usual parent-child order.</p>
+</li>
+<li>
+<p>A mailbox access session shows inbox rule creation before any normal interactive user activity, followed immediately by message forwarding and deletion operations.</p>
+</li>
+<li>
+<p>A cloud workflow shows snapshot creation, privilege modification, and object export in an order that does not match standard backup or maintenance procedures.</p>
+</li>
+<li>
+<p>A workstation process tree shows Office opening a script interpreter, then a credential access tool, then an archive utility — an event sequence inconsistent with normal user productivity flows.</p>
+</li>
+</ul>
+<h3 id="anomaly-graph-relationship">2.6 Graph / Relationship</h3>
+<p>A new or unusual edge, path or community relationship.</p>
+<p><strong>Telemetry contract:</strong> Verified identities, effective permissions, resource ownership, authentication and network observations.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Define graph direction, edge meaning, observation window and novelty against a past-only graph.</p>
+<p><strong>Benign alternatives and limits:</strong> Migrations, new projects and automated infrastructure can legitimately create many edges.</p>
+<!--F12-->
+<p><strong>Evidence tags:</strong> <a href="#tag-identity">Identity and access</a> · <a href="#tag-cloud">Cloud and SaaS</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-contextual">contextual</a>, <a href="#anomaly-form-collective">collective</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-graph-relationship">Browse articles and guides: Graph / Relationship</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-graph-relationship-midnight-blizzard-2024">Midnight Blizzard compromise of Microsoft</h4>
+<p><strong>Period:</strong> Reported January 2024. <strong>Evidence:</strong> incident reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Microsoft described a compromised legacy OAuth application being used to grant malicious applications Exchange full_access_as_app access. <a href="https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/">Microsoft: Midnight Blizzard: Guidance for responders on nation-state attack</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Model principal, application, consent and mailbox-access edges. Investigate a new privileged path rather than treating each grant as an isolated event.</p>
+<p><strong>Telemetry to validate:</strong> Application credentials, consent and role-assignment audit history; EWS access.</p>
+<p><strong>Boundary / competing explanation:</strong> A new graph edge is not proof of abuse, and the report does not establish that graph analytics detected the intrusion.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1098/">T1098 — Account Manipulation</a></p>
+<h4 id="case-graph-relationship-storm1283-2023">Storm-1283 OAuth-enabled cryptomining</h4>
+<p><strong>Period:</strong> Reported December 2023. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> The compromised subscription owner granted the attacker-created application Contributor permissions, enabling subsequent VM deployment. <a href="https://www.microsoft.com/en-us/security/blog/2023/12/12/threat-actors-misuse-oauth-applications-to-automate-financially-driven-attacks/">Microsoft: Threat actors misuse OAuth applications to automate financially driven attacks</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Trace the new user-to-application-to-subscription path and its first resource actions. Link authorization changes to what the newly authorized principal actually did.</p>
+<p><strong>Telemetry to validate:</strong> Directory audit, Azure role assignments and resource deployment activity.</p>
+<p><strong>Boundary / competing explanation:</strong> Infrastructure-as-code can produce similar edges; compare ownership, approval and expected resource scope.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1098/">T1098 — Account Manipulation</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-state-change">State-Change</a> · <a href="#anomaly-identity-access">Identity / Access</a>. <a href="#topic-75-graph-evolution-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-04-14-from-threat-intelligence-to-detection-a-practitioner-s-guide-2d930b168426/">From Threat Intelligence to Detection: A Practitioner’s Guide</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>A low-privilege user is suddenly added to a group that creates a new privilege path to domain admin through nested Active Directory memberships.</p>
+</li>
+<li>
+<p>An IAM role that normally accesses only one application is granted trust relationships that connect it to multiple high-value cloud resources it never touched before.</p>
+</li>
+<li>
+<p>A workstation begins communicating with a server segment that is normally reachable only by backup or management systems, creating a new network edge outside its usual community.</p>
+</li>
+<li>
+<p>A SaaS account that historically had no relationship to executive mailboxes suddenly gains delegated access to several senior leadership accounts.</p>
+</li>
+<li>
+<p>A service account becomes the bridge between two previously separate environments by authenticating to both the on-prem domain and cloud admin plane, creating an unusual cross-environment path.</p>
+</li>
+</ul>
+<h3 id="anomaly-geographic-asn">2.7 Geographic / ASN</h3>
+<p>A change in the network/location context associated with an identity.</p>
+<p><strong>Telemetry contract:</strong> Sign-in/VPN records, device context and versioned IP/ASN/geolocation enrichment.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Compare the account and device history; treat geolocation as uncertain and account for VPN/proxy egress.</p>
+<p><strong>Benign alternatives and limits:</strong> Mobile networks, privacy relays, travel and shared egress can create apparent impossible travel.</p>
+<!--F13-->
+<p><strong>Evidence tags:</strong> <a href="#tag-identity">Identity and access</a> · <a href="#tag-network">Network telemetry</a> · <a href="#tag-cloud">Cloud and SaaS</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-contextual">contextual</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-geographic-asn">Browse articles and guides: Geographic / ASN</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-geographic-asn-unc5537-snowflake-2024">UNC5537 and Snowflake customer data theft</h4>
+<p><strong>Period:</strong> 2024. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Mandiant observed VPN-origin access and separate VPS infrastructure associated with exfiltration in the Snowflake customer campaign. <a href="https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion">Mandiant: UNC5537 Targets Snowflake Customer Instances for Data Theft and Extortion</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Compare source networks with each account's approved access paths and subsequent queries. ASN category is context, not an identity or maliciousness verdict.</p>
+<p><strong>Telemetry to validate:</strong> Snowflake login history, timestamped IP/ASN enrichment, query history and destination ownership.</p>
+<p><strong>Boundary / competing explanation:</strong> VPNs are common legitimate infrastructure. Neither a country nor an ASN identifies the human operator.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1078.004/">T1078.004 — Valid Accounts: Cloud Accounts</a></p>
+<h4 id="case-geographic-asn-midnight-blizzard-2024">Midnight Blizzard compromise of Microsoft</h4>
+<p><strong>Period:</strong> Reported January 2024. <strong>Evidence:</strong> incident reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Midnight Blizzard used residential proxies also used by legitimate customers, reducing the usefulness of static IP indicators. <a href="https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/">Microsoft: Midnight Blizzard: Guidance for responders on nation-state attack</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Evaluate unfamiliar sign-in properties and source diversity alongside the account's behavior. Residential-looking traffic can conceal an intrusion.</p>
+<p><strong>Telemetry to validate:</strong> Historical sign-in properties, IP/ASN observations, device and application context.</p>
+<p><strong>Boundary / competing explanation:</strong> Impossible-travel logic is vulnerable to VPN and proxy artifacts; no fixed travel threshold is asserted here.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1110.003/">T1110.003 — Brute Force: Password Spraying</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-frequency-rate">Frequency / Rate</a> · <a href="#anomaly-identity-access">Identity / Access</a>. <a href="#topic-80-spatial-context-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-04-22-detecting-malicious-insider-activity-a-technical-detection-engineering-guide-3c3b41e95e82/">Detecting Malicious Insider Activity: A Technical Detection Engineering Guide</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>A user who has only ever logged in from Israel suddenly authenticates to Microsoft 365 from Vietnam and then accesses sensitive SharePoint content minutes later.</p>
+</li>
+<li>
+<p>An administrator signs in from a residential ISP in the morning and then appears from a cloud-hosting ASN in another country 25 minutes later, triggering impossible-travel logic.</p>
+</li>
+<li>
+<p>A service account that normally uses one fixed corporate VPN egress suddenly accesses the cloud console from a consumer mobile network ASN.</p>
+</li>
+<li>
+<p>A SaaS account with a stable history of logins from one city begins showing repeated access from multiple distant countries over two days.</p>
+</li>
+<li>
+<p>A privileged user who normally connects only through a known enterprise VPN starts logging in from a newly observed anonymization provider or VPS-hosting ASN.</p>
+</li>
+</ul>
+<h3 id="anomaly-identity-access">2.8 Identity / Access</h3>
+<p>An unexpected authentication property, permission or identity relationship.</p>
+<p><strong>Telemetry contract:</strong> IdP, factor lifecycle, consent, token-validation and workload audit data where available.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Separate observed state changes, provider risk detections and inferred anomaly features.</p>
+<p><strong>Benign alternatives and limits:</strong> Recovery, legitimate consent, role changes and delegated administration require investigation context.</p>
+<!--F14-->
+<p><strong>Evidence tags:</strong> <a href="#tag-identity">Identity and access</a> · <a href="#tag-cloud">Cloud and SaaS</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-contextual">contextual</a>, <a href="#anomaly-form-collective">collective</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-identity-access">Browse articles and guides: Identity / Access</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-identity-access-unc3944-saas">UNC3944 help-desk compromise and SaaS data theft</h4>
+<p><strong>Period:</strong> 2023–2024 investigations reported June 2024. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> UNC3944 persuaded help desks to change MFA controls and used compromised privileged identities to reach protected applications. <a href="https://cloud.google.com/blog/topics/threat-intelligence/unc3944-targets-saas-applications/">Mandiant: UNC3944 Targets SaaS Applications</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Prioritize factor changes followed by unfamiliar access, accounting for the support ticket and strength of identity verification.</p>
+<p><strong>Telemetry to validate:</strong> IdP factor lifecycle, device enrollment, sign-ins, application assignments and support records.</p>
+<p><strong>Boundary / competing explanation:</strong> Legitimate device replacement produces similar events; a reset alone does not establish an account takeover.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1098.005/">T1098.005 — Account Manipulation: Device Registration</a></p>
+<h4 id="case-identity-access-storm0558-2023">Storm-0558 forged-token mailbox access</h4>
+<p><strong>Period:</strong> 2023. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Storm-0558 used an acquired Microsoft consumer signing key to forge tokens accepted for enterprise mailbox access. <a href="https://www.microsoft.com/en-us/msrc/blog/2023/07/microsoft-mitigates-china-based-threat-actor-storm-0558-targeting-of-customer-email">Microsoft: Microsoft mitigates China-based threat actor Storm-0558 targeting of customer email</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Correlate mailbox access with identity and token context. Absence of an expected tenant sign-in can be a lead, not proof of token forgery.</p>
+<p><strong>Telemetry to validate:</strong> Mailbox-access audit, application/session context and provider-side token-validation evidence where available.</p>
+<p><strong>Boundary / competing explanation:</strong> The key was acquired, not forged. Tenant logs do not necessarily expose the token material or all provider validation decisions.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1550.001/">T1550.001 — Use Alternate Authentication Material: Application Access Token</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-sequence">Sequence</a> · <a href="#anomaly-graph-relationship">Graph / Relationship</a>. <a href="#topic-3-contextual-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-04-22-detecting-malicious-insider-activity-a-technical-detection-engineering-guide-3c3b41e95e82/">Detecting Malicious Insider Activity: A Technical Detection Engineering Guide</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>A user who normally authenticates with MFA suddenly registers a new authentication factor and then performs privileged actions within the same session.</p>
+</li>
+<li>
+<p>An employee account that has never approved third-party apps grants OAuth consent to a new application requesting mail read, file access, and offline token permissions.</p>
+</li>
+<li>
+<p>A service principal starts authenticating to new resources or from new workload infrastructure outside its historical pattern. Distinguish application-only token flows from delegated-user refresh-token behavior.</p>
+</li>
+<li>
+<p>A privileged admin account that normally signs in with one managed device starts authenticating with a new device and a newly enrolled MFA method on the same day.</p>
+</li>
+<li>
+<p>A user with stable sign-in behavior suddenly shows unusual token reuse across multiple applications or sessions inconsistent with their normal access pattern.</p>
+</li>
+</ul>
+<h3 id="anomaly-rare-process-service">2.9 Rare Process / Service</h3>
+<p>Low observed prevalence of a process or service in a stated population.</p>
+<p><strong>Telemetry contract:</strong> Process/service creation, software inventory, signer/hash and collection coverage.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Measure prevalence within a role and time period; distinguish new telemetry from a genuinely new binary.</p>
+<p><strong>Benign alternatives and limits:</strong> Deployment, troubleshooting and rare authorized tools can all be legitimate.</p>
+<!--F15-->
+<p><strong>Evidence tags:</strong> <a href="#tag-endpoint">Endpoint telemetry</a> · <a href="#tag-network">Network telemetry</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-point">point</a>, <a href="#anomaly-form-contextual">contextual</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-rare-process-service">Browse articles and guides: Rare Process / Service</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-rare-process-service-bazarcall-conti">BazarCall to Conti intrusion</h4>
+<p><strong>Period:</strong> 2021 case reported on 1 August. <strong>Evidence:</strong> incident reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> The investigators recorded AdFind deployment and execution for domain enumeration on compromised hosts. <a href="https://thedfirreport.com/2021/08/01/bazarcall-to-conti-ransomware-via-trickbot-and-cobalt-strike/">The DFIR Report: BazarCall to Conti Ransomware via Trickbot and Cobalt Strike</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Measure first-seen execution within the host role and inspect the associated account and discovery output. Tool presence alone cannot distinguish administration from intrusion.</p>
+<p><strong>Telemetry to validate:</strong> Process image, hash, command line, account and host-class software history.</p>
+<p><strong>Boundary / competing explanation:</strong> The report documents execution, not a measured enterprise prevalence distribution or a guaranteed rarity alert.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1087.002/">T1087.002 — Account Discovery: Domain Account</a></p>
+<h4 id="case-rare-process-service-messagetap-2019">MESSAGETAP on telecommunications SMS servers</h4>
+<p><strong>Period:</strong> 2019. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Mandiant found MESSAGETAP on Linux SMS-center servers, capturing network traffic with libpcap and selecting SMS data. <a href="https://cloud.google.com/blog/topics/threat-intelligence/messagetap-who-is-reading-your-text-messages/">Mandiant: MESSAGETAP: Who's Reading Your Text Messages?</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Compare capture-capable executables with the approved SMS-server software inventory and investigate unknown binaries in that role.</p>
+<p><strong>Telemetry to validate:</strong> Executable inventory, process execution, package integrity and packet-capture capability use.</p>
+<p><strong>Boundary / competing explanation:</strong> libpcap also supports legitimate monitoring; the proposed rarity baseline is not a result published by the investigators.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1040/">T1040 — Network Sniffing</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-parent-child">Parent-Child Execution</a> · <a href="#anomaly-peer-group">Peer-Group</a>. <a href="#topic-84-rare-category-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-07-11-newest-detection-engineering-techniques-from-rules-to-validated-security-telemetry-a5ccb46d5556/">Newest Detection Engineering Techniques: From Rules to Validated Security Telemetry</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>A domain controller suddenly executes <code>7z.exe</code>, a binary never before seen on that host class, shortly before large archive creation.</p>
+</li>
+<li>
+<p>A Linux web server launches <code>socat</code> for the first time, despite no prior history of that tool in its software baseline.</p>
+</li>
+<li>
+<p>A workstation starts a newly dropped unsigned binary from <code>%AppData%</code>, and that file has zero prevalence across the enterprise.</p>
+</li>
+<li>
+<p>A Windows server that normally runs only approved business services suddenly installs and starts a new service with a random-looking name and no trusted signature.</p>
+</li>
+<li>
+<p>A production database host executes <code>rclone</code>, a utility not previously observed on similar servers, followed by outbound network activity.</p>
+</li>
+</ul>
+<h3 id="anomaly-parent-child">2.10 Parent-Child Execution</h3>
+<p>An unusual direct process relationship or explicitly defined ancestry path.</p>
+<p><strong>Telemetry contract:</strong> Stable process identifiers, parent identifiers, command lines, user and asset role.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Specify direct child versus ancestor matching and test process-ID reuse and incomplete ancestry.</p>
+<p><strong>Benign alternatives and limits:</strong> Application automation can launch shells; in-process activity can evade child-process rules.</p>
+<!--F16-->
+<p><strong>Evidence tags:</strong> <a href="#tag-endpoint">Endpoint telemetry</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-contextual">contextual</a>, <a href="#anomaly-form-collective">collective</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-parent-child">Browse articles and guides: Parent-Child Execution</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-parent-child-lemon-duck-exchange">Lemon Duck exploitation of Exchange servers</h4>
+<p><strong>Period:</strong> March 2021 reporting. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Microsoft associated Exchange IIS-worker spawning of PowerShell with observed Lemon Duck activity and supplied a corresponding hunting query. <a href="https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/">Microsoft: Analyzing attacks taking advantage of the Exchange Server vulnerabilities</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Investigate w3wp.exe to powershell.exe lineage in the Exchange context, then inspect the command, deployment history and network activity.</p>
+<p><strong>Telemetry to validate:</strong> MDE DeviceProcessEvents or equivalent parent/child process events with command lines.</p>
+<p><strong>Boundary / competing explanation:</strong> Microsoft's query is a hunting starting point, not proof that every matching parent-child pair is malicious.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1059.001/">T1059.001 — Command and Scripting Interpreter: PowerShell</a></p>
+<h4 id="case-parent-child-doejocrypt-exchange">DoejoCrypt activity after Exchange exploitation</h4>
+<p><strong>Period:</strong> March 2021 reporting. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Microsoft described DoejoCrypt-associated batch-script credential theft and published lineage-oriented queries for post-exploitation activity. <a href="https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/">Microsoft: Analyzing attacks taking advantage of the Exchange Server vulnerabilities</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Follow the web-server, command-shell and credential-access chain instead of alerting on cmd.exe globally. Corroborate with script content and resulting files.</p>
+<p><strong>Telemetry to validate:</strong> Process ancestry, batch command lines, sensitive-registry access and file creation.</p>
+<p><strong>Boundary / competing explanation:</strong> The report covers several exploiting actors; do not attribute every Exchange child process to HAFNIUM or DoejoCrypt.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1059.003/">T1059.003 — Command and Scripting Interpreter: Windows Command Shell</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-rare-process-service">Rare Process / Service</a> · <a href="#anomaly-sequence">Sequence</a>. <a href="#topic-60-sequence-order-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-07-11-newest-detection-engineering-techniques-from-rules-to-validated-security-telemetry-a5ccb46d5556/">Newest Detection Engineering Techniques: From Rules to Validated Security Telemetry</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p><code>winword.exe</code> spawns <code>powershell.exe</code>, even though Office applications on that workstation normally never launch script interpreters.</p>
+</li>
+<li>
+<p><code>w3wp.exe</code> (IIS worker process) starts <code>cmd.exe</code>, an uncommon parent-child relationship that can indicate web shell activity.</p>
+</li>
+<li>
+<p><code>excel.exe</code> launches <code>rundll32.exe</code> and then a network connection follows, which is not part of normal spreadsheet usage.</p>
+</li>
+<li>
+<p>An SSH session has <code>curl</code> or <code>wget</code> in its descendant process tree, although such downloads are unusual for the host role. A shell may be the direct parent; record actual ancestry instead of assuming <code>sshd</code> is the direct parent.</p>
+</li>
+<li>
+<p>A business application service suddenly spawns <code>7z.exe</code> or <code>rar.exe</code>, an unusual child process for that parent and host role.</p>
+</li>
+</ul>
+<h3 id="anomaly-data-movement">2.11 Data Movement</h3>
+<p>Unexpected access, export, copy or synchronization involving a source and destination.</p>
+<p><strong>Telemetry contract:</strong> Application/storage audit, destination account, object sensitivity and transfer counters where available.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Keep event counts, distinct objects, bytes and records separate; evaluate destination and authorization context.</p>
+<p><strong>Benign alternatives and limits:</strong> Approved export, backup, migration and collaboration can resemble exfiltration.</p>
+<!--F17-->
+<p><strong>Evidence tags:</strong> <a href="#tag-cloud">Cloud and SaaS</a> · <a href="#tag-identity">Identity and access</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-contextual">contextual</a>, <a href="#anomaly-form-collective">collective</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-data-movement">Browse articles and guides: Data Movement</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-data-movement-unc5537-snowflake-2024">UNC5537 and Snowflake customer data theft</h4>
+<p><strong>Period:</strong> 2024. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> The campaign moved stolen database content out of customer environments and used external hosting or storage infrastructure. <a href="https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion">Mandiant: UNC5537 Targets Snowflake Customer Instances for Data Theft and Extortion</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Compare source data, export operation and destination ownership with normal business flows. An authorized account can execute an unauthorized transfer.</p>
+<p><strong>Telemetry to validate:</strong> Database queries, export commands, storage destinations and identity-to-session correlation.</p>
+<p><strong>Boundary / competing explanation:</strong> A dataset's sensitivity and the destination's authorization must come from customer context, not its public hostname alone.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1078.004/">T1078.004 — Valid Accounts: Cloud Accounts</a></p>
+<h4 id="case-data-movement-unc3944-saas">UNC3944 help-desk compromise and SaaS data theft</h4>
+<p><strong>Period:</strong> 2023–2024 investigations reported June 2024. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Mandiant obtained victim Airbyte logs and described Airbyte/Fivetran transfers from SaaS data sources to attacker-owned storage. <a href="https://cloud.google.com/blog/topics/threat-intelligence/unc3944-targets-saas-applications/">Mandiant: UNC3944 Targets SaaS Applications</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Join connector creation and authorization to source objects, destination account ownership and transfer activity, even when the transport is normal cloud traffic.</p>
+<p><strong>Telemetry to validate:</strong> Connector job logs, SaaS audit, consent records and cloud-storage access history.</p>
+<p><strong>Boundary / competing explanation:</strong> A legitimate sync product is not an IOC. Visibility depends on where the connector runs and which logs are collected.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1567.002/">T1567.002 — Exfiltration Over Web Service: Exfiltration to Cloud Storage</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-volumetric">Volumetric</a> · <a href="#anomaly-peer-group">Peer-Group</a>. <a href="#topic-48-multivariate-combination-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-04-22-detecting-malicious-insider-activity-a-technical-detection-engineering-guide-3c3b41e95e82/">Detecting Malicious Insider Activity: A Technical Detection Engineering Guide</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>A user who usually views a few HR documents per week suddenly exports entire employee folders to a ZIP archive and syncs them to a personal cloud storage destination.</p>
+</li>
+<li>
+<p>A service account that normally reads small sets of objects begins copying thousands of customer records from one S3 bucket to an external account.</p>
+</li>
+<li>
+<p>A SaaS user who typically works inside dashboards suddenly performs multiple CSV exports of high-value reports in one session.</p>
+</li>
+<li>
+<p>A workstation that normally accesses Office files locally starts reading large numbers of engineering documents and copying them to a removable device or network share.</p>
+</li>
+<li>
+<p>A cloud admin account that usually performs management actions begins bulk snapshot export or cross-region object replication involving sensitive data classes.</p>
+</li>
+</ul>
+<h3 id="anomaly-protocol-application">2.12 Protocol / Application Usage</h3>
+<p>Unusual use of a protocol, application function or destination for an entity.</p>
+<p><strong>Telemetry contract:</strong> Protocol-aware sensors, endpoint attribution and application audit, with parser/version details.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Define the feature explicitly: record types, endpoint usage, negotiated attributes or destination novelty.</p>
+<p><strong>Benign alternatives and limits:</strong> New clients, protocol changes and legitimate encoded identifiers can invalidate a historical baseline.</p>
+<!--F18-->
+<p><strong>Evidence tags:</strong> <a href="#tag-network">Network telemetry</a> · <a href="#tag-endpoint">Endpoint telemetry</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-contextual">contextual</a>, <a href="#anomaly-form-collective">collective</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-protocol-application">Browse articles and guides: Protocol / Application Usage</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-protocol-application-sunburst-2020">SUNBURST in the SolarWinds supply-chain compromise</h4>
+<p><strong>Period:</strong> 2020. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Mandiant decoded SUNBURST DNS subdomain formats carrying victim information and other coordination data. <a href="https://cloud.google.com/blog/topics/threat-intelligence/sunburst-additional-technical-details/">Mandiant: SUNBURST Additional Technical Details</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Combine domain novelty, label structure and the originating process. DNS that is syntactically valid can still carry application data unrelated to normal resolution.</p>
+<p><strong>Telemetry to validate:</strong> Full QNAME, response details, timing and endpoint process attribution.</p>
+<p><strong>Boundary / competing explanation:</strong> Entropy alone is not a discriminator; the cited analysis does not establish the article's proposed numeric entropy range as a benchmark.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1071.004/">T1071.004 — Application Layer Protocol: DNS</a></p>
+<h4 id="case-protocol-application-oilrig-rdat-2020">OilRig-associated RDAT at a telecommunications organization</h4>
+<p><strong>Period:</strong> April 2020 activity. <strong>Evidence:</strong> incident reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Unit 42 analyzed RDAT deployed against a telecommunications organization, including variants with DNS tunneling over A and AAAA queries. <a href="https://unit42.paloaltonetworks.com/oilrig-novel-c2-channel-steganography/">Palo Alto Networks Unit 42: OilRig Targets Middle Eastern Telecommunications Organization and Adds Novel C2 Channel with Steganography to Its Inventory</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Inspect encoded-label structure and repeated exchanges by process and domain. Restricting detection to TXT queries would miss these documented variants.</p>
+<p><strong>Telemetry to validate:</strong> DNS queries and responses, label lengths, per-domain patterns and endpoint context.</p>
+<p><strong>Boundary / competing explanation:</strong> Different RDAT variants use different channels; do not assign one DNS signature to every OilRig intrusion.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1071.004/">T1071.004 — Application Layer Protocol: DNS</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-temporal">Temporal</a> · <a href="#anomaly-data-movement">Data Movement</a>. <a href="#topic-48-multivariate-combination-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-09-18-ai-agent-vs-human-with-wireshark-six-malware-pcaps-put-to-the-test-63ffeaed97de/">AI Agent vs. Human with Wireshark: Six Malware PCAPs Put to the Test</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>A workstation starts making large HTTPS uploads over port 8443 to an external host, even though that port and destination are not part of its normal application profile.</p>
+</li>
+<li>
+<p>DNS traffic from a user device suddenly shifts from normal lookup behavior to long, high-entropy TXT queries consistent with tunneling or covert signaling.</p>
+</li>
+<li>
+<p>A browser session begins using an unusual user-agent string and repeatedly calls rarely used SaaS API endpoints that the user never accessed before.</p>
+</li>
+<li>
+<p>An internal host starts communicating over SSH on a non-standard port to multiple external systems, outside its normal administrative pattern.</p>
+</li>
+<li>
+<p>A cloud application account that usually performs routine API reads begins using bulk export, synchronization, or token-management features rarely seen in that application context.</p>
+</li>
+</ul>
+<h3 id="anomaly-negative-absence">2.13 Negative Anomaly (Absence)</h3>
+<p>An expected observation is absent during a period where it should be observable.</p>
+<p><strong>Telemetry contract:</strong> Independent collector health, source heartbeat, delivery status, asset state and expected workload.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Model expected presence and detection delay separately from actual zero activity.</p>
+<p><strong>Benign alternatives and limits:</strong> Outage, retirement, filtering, permissions and retention are alternatives to deliberate impairment.</p>
+<!--F19-->
+<p><strong>Evidence tags:</strong> <a href="#tag-cloud">Cloud and SaaS</a> · <a href="#tag-endpoint">Endpoint telemetry</a> · <a href="#tag-telemetry-health">Telemetry health</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-contextual">contextual</a>, <a href="#anomaly-form-collective">collective</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-negative-absence">Browse articles and guides: Negative Anomaly (Absence)</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-negative-absence-scarleteel-2023">SCARLETEEL cloud intrusion</h4>
+<p><strong>Period:</strong> 2023 reporting. <strong>Evidence:</strong> incident reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Sysdig reported attackers disabling CloudTrail logging during SCARLETEEL and described StopLogging-based detection. <a href="https://www.sysdig.com/blog/detect-scarleteel-sysdig-secure">Sysdig: How to Detect SCARLETEEL with Sysdig Secure</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Combine an explicit logging change with loss of an otherwise expected event stream. Monitor the collection path independently of the source being disabled.</p>
+<p><strong>Telemetry to validate:</strong> CloudTrail control-plane changes, trail configuration, delivery health and downstream ingestion counters.</p>
+<p><strong>Boundary / competing explanation:</strong> StopLogging is a positive state-change event; missing logs are a separate inferred signal. Outages and configuration changes are competing explanations.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1685.002/">T1685.002 — Disable or Modify Tools: Disable or Modify Cloud Log</a></p>
+<h4 id="case-negative-absence-aukill-2023">AuKill use before ransomware deployment</h4>
+<p><strong>Period:</strong> January–February 2023 incidents. <strong>Evidence:</strong> incident series reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Sophos investigated ransomware incidents where AuKill abused a Process Explorer driver to disable EDR processes before payload deployment. <a href="https://www.sophos.com/en-us/blog/aukill-edr-killer-malware-abuses-process-explorer-driver">Sophos: AuKill EDR killer malware abuses Process Explorer driver</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Correlate unexpected security-service loss with driver installation and other independent host activity. A running host with a silent agent deserves investigation.</p>
+<p><strong>Telemetry to validate:</strong> EDR health, service state, driver-load events and independent management/network heartbeats.</p>
+<p><strong>Boundary / competing explanation:</strong> The source documents defense impairment, not a demonstrated heartbeat detector. Agent maintenance and host shutdown must be distinguished.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1685/">T1685 — Disable or Modify Tools</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-state-change">State-Change</a> · <a href="#anomaly-temporal">Temporal</a>. <a href="#topic-101-missingness-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-07-11-newest-detection-engineering-techniques-from-rules-to-validated-security-telemetry-a5ccb46d5556/">Newest Detection Engineering Techniques: From Rules to Validated Security Telemetry</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>An EDR agent on a critical server that normally checks in every few minutes stops reporting immediately before suspicious outbound activity begins.</p>
+</li>
+<li>
+<p>A domain controller that consistently produces Windows security events suddenly goes silent, with no expected authentication logs during business hours.</p>
+</li>
+<li>
+<p>A Linux host that normally sends steady <code>auditd</code> records stops emitting process and file-access telemetry after a privileged session starts.</p>
+</li>
+<li>
+<p>A firewall or proxy log source with a stable event stream abruptly drops to near zero, even though the protected segment remains active.</p>
+</li>
+<li>
+<p>A backup service process that is normally always present on a server is no longer running, followed by unexpected file encryption or deletion activity.</p>
+</li>
+</ul>
+<h3 id="anomaly-state-change">2.14 State-Change</h3>
+<p>A change to configuration, trust, permissions or exposure that warrants contextual review.</p>
+<p><strong>Telemetry contract:</strong> Before/after state, actor, control-plane audit, object identity and approved change records.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Scope the object and policy; first occurrence is a feature, not a maliciousness verdict.</p>
+<p><strong>Benign alternatives and limits:</strong> Administrative changes can be legitimate, including changes to sensitive objects.</p>
+<!--F20-->
+<p><strong>Evidence tags:</strong> <a href="#tag-identity">Identity and access</a> · <a href="#tag-cloud">Cloud and SaaS</a> · <a href="#tag-application">Application audit</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-point">point</a>, <a href="#anomaly-form-contextual">contextual</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-state-change">Browse articles and guides: State-Change</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-state-change-storm1283-2023">Storm-1283 OAuth-enabled cryptomining</h4>
+<p><strong>Period:</strong> Reported December 2023. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> The actor added credentials and permissions to OAuth applications and used application access for resource deployment. <a href="https://www.microsoft.com/en-us/security/blog/2023/12/12/threat-actors-misuse-oauth-applications-to-automate-financially-driven-attacks/">Microsoft: Threat actors misuse OAuth applications to automate financially driven attacks</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Track changes to authentication material and authorization separately from subsequent consumption. Connect the changed application to its first unusual resource operations.</p>
+<p><strong>Telemetry to validate:</strong> Application credential additions, consent/role changes and Azure resource activity.</p>
+<p><strong>Boundary / competing explanation:</strong> Secret rotation and application provisioning are ordinary operations; ownership, approvals and deployment scope determine risk.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1098/">T1098 — Account Manipulation</a>; <a href="https://1200km.com/threat-matrix/techniques/T1496/">T1496 — Resource Hijacking</a></p>
+<h4 id="case-state-change-moveit-lemurloot">LEMURLOOT in MOVEit data-theft intrusions</h4>
+<p><strong>Period:</strong> May–June 2023. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Mandiant described LEMURLOOT creating a MOVEit application account with Health Check Service names through database operations. <a href="https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft">Mandiant: Zero-Day Vulnerability in MOVEit Transfer Exploited for Data Theft</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Investigate unauthorized application-account creation and session insertion, correlating database changes with webshell access.</p>
+<p><strong>Telemetry to validate:</strong> MOVEit application/database evidence, web requests and web-root file changes.</p>
+<p><strong>Boundary / competing explanation:</strong> This is not inherently a Windows account. Windows Event 4720 is not the correct expected artifact for this application-database operation.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1505.003/">T1505.003 — Server Software Component: Web Shell</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-graph-relationship">Graph / Relationship</a> · <a href="#anomaly-negative-absence">Negative Anomaly (Absence)</a>. <a href="#topic-75-graph-evolution-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-04-14-from-threat-intelligence-to-detection-a-practitioner-s-guide-2d930b168426/">From Threat Intelligence to Detection: A Practitioner’s Guide</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>A new trust policy is added to an IAM role, allowing a previously unrelated principal to assume it for the first time.</p>
+</li>
+<li>
+<p>An Active Directory group policy or group membership change creates a new path to privileged access for a sensitive server tier.</p>
+</li>
+<li>
+<p>A SaaS administrator changes a tenant setting to allow external sharing on a repository that was previously restricted to internal users.</p>
+</li>
+<li>
+<p>An IdP admin modifies conditional access or MFA policy for a privileged group, reducing authentication requirements for high-risk accounts.</p>
+</li>
+<li>
+<p>A cloud storage bucket that was private is suddenly changed to public or cross-account accessible, materially increasing exposure.</p>
+</li>
+</ul>
+<h3 id="anomaly-multi-event-correlation">2.15 Multi-Event Correlation</h3>
+<p>A composition method joining related evidence, not a fifteenth independent statistical family.</p>
+<p><strong>Telemetry contract:</strong> Cross-source events with reliable tenant, identity, asset, session and time keys.</p>
+<p><strong>Candidate method [unvalidated until tested]:</strong> Specify equality keys and temporal constraints; measure the recall cost of each added gate.</p>
+<p><strong>Benign alternatives and limits:</strong> Unrelated events, duplicate observations and correlated models can inflate confidence without adding independent evidence.</p>
+<!--F21-->
+<p><strong>Evidence tags:</strong> <a href="#tag-identity">Identity and access</a> · <a href="#tag-endpoint">Endpoint telemetry</a> · <a href="#tag-cloud">Cloud and SaaS</a>. <strong>Statistical forms:</strong> <a href="#anomaly-form-collective">collective</a>, <a href="#anomaly-form-contextual">contextual</a>.</p>
+<p><a href="https://1200km.com/search.html?f.anomaly=anomaly-multi-event-correlation">Browse articles and guides: Multi-Event Correlation</a>.</p>
+<p><strong>Reported incidents and detection interpretations</strong></p>
+<h4 id="case-multi-event-correlation-unc3944-saas">UNC3944 help-desk compromise and SaaS data theft</h4>
+<p><strong>Period:</strong> 2023–2024 investigations reported June 2024. <strong>Evidence:</strong> campaign reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> Mandiant reported identity manipulation, privileged SaaS access and cloud connector use for data theft across UNC3944 investigations. <a href="https://cloud.google.com/blog/topics/threat-intelligence/unc3944-targets-saas-applications/">Mandiant: UNC3944 Targets SaaS Applications</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Join identity-control changes to application sessions and connector transfers where entity and timestamp evidence supports the link. Correlation combines signal families; ordered sequence analysis is one possible component.</p>
+<p><strong>Telemetry to validate:</strong> Support records, IdP factor events, application sessions, connector jobs and destination ownership.</p>
+<p><strong>Boundary / competing explanation:</strong> A campaign synthesis is not one victim's complete timeline. Do not merge unrelated users or tenants because their events share a time window.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1098.005/">T1098.005 — Account Manipulation: Device Registration</a>; <a href="https://1200km.com/threat-matrix/techniques/T1567.002/">T1567.002 — Exfiltration Over Web Service: Exfiltration to Cloud Storage</a></p>
+<h4 id="case-multi-event-correlation-bazarcall-conti">BazarCall to Conti intrusion</h4>
+<p><strong>Period:</strong> 2021 case reported on 1 August. <strong>Evidence:</strong> incident reported by the cited source.</p>
+<p><strong>Observed [source-reported]:</strong> The DFIR Report documented an intrusion progressing from initial execution through discovery and lateral activity to Conti ransomware deployment. <a href="https://thedfirreport.com/2021/08/01/bazarcall-to-conti-ransomware-via-trickbot-and-cobalt-strike/">The DFIR Report: BazarCall to Conti Ransomware via Trickbot and Cobalt Strike</a>.</p>
+<p><strong>Anomaly interpretation [inferred]:</strong> Correlate endpoint execution, discovery and remote-service activity using stable host and account identifiers. Evaluate the linked evidence, not an uncalibrated sum of anomaly scores.</p>
+<p><strong>Telemetry to validate:</strong> Process trees, authenticated sessions, service events and network connections, with collection delays recorded.</p>
+<p><strong>Boundary / competing explanation:</strong> Two alerts generated from the same event are not independent corroboration. Missing sensors can break the join without making the behavior benign.</p>
+<p><strong>ATT&amp;CK [author-mapped behavior, not actor attribution]:</strong> <a href="https://1200km.com/threat-matrix/techniques/T1087.002/">T1087.002 — Account Discovery: Domain Account</a></p>
+<p><strong>Crosslinks:</strong> <a href="#anomaly-sequence">Sequence</a> · <a href="#anomaly-state-change">State-Change</a> · <a href="#anomaly-data-movement">Data Movement</a>. <a href="#topic-48-multivariate-combination-anomaly">Statistical foundation in the Anomaly Detection Atlas</a>. Related research: <a href="https://1200km.com/articles/read/2026/2026-04-14-from-threat-intelligence-to-detection-a-practitioner-s-guide-2d930b168426/">From Threat Intelligence to Detection: A Practitioner’s Guide</a>.</p>
+<p><strong>Illustrative scenarios (not additional incidents):</strong></p>
+<ul>
+<li>
+<p>A user shows a new login location, registers a new MFA factor, and then downloads an unusually large number of files in the same session.</p>
+</li>
+<li>
+<p>A workstation triggers a rare parent-child process chain, connects to a newly observed external domain, and then starts compressing many files within 20 minutes.</p>
+</li>
+<li>
+<p>A cloud admin account performs a first-time role assumption, changes bucket permissions, and initiates bulk object access shortly afterward.</p>
+</li>
+<li>
+<p>A mailbox account creates a forwarding rule, shows unusual sign-in properties, and then performs repeated message access and deletion activity.</p>
+</li>
+<li>
+<p>A server begins executing a rare binary, stops sending normal EDR heartbeats, and then generates abnormal outbound traffic to an external IP.</p>
+</li>
+</ul>
+<h3 id="anomaly-evidence-index">2.16 Incident register, tags and evidence boundaries</h3>
+<p>This expansion covers <strong>14 operational anomaly families plus multi-event correlation: 15 navigation tags, 30 incident-to-topic mappings and 17 distinct case/campaign records</strong>, reviewed on 2026-09-21. A campaign record may summarize multiple victims; this is not a count of individual breaches. A repeated case is not independent evidence.</p>
+<p><strong>Reading the labels:</strong> “Observed” means reported by the named investigator, not reproduced in this research. Each anomaly interpretation and ATT&amp;CK association is an author-derived mapping. Suggested telemetry is a collection plan, not a claim that it was available to the original victim. No new precision, recall, threshold or successful-detection result is asserted.</p>
+<p><strong>Scope:</strong> Fourteen headings describe operational feature families; the fifteenth, multi-event correlation, is a composition pattern that combines them. The companion Atlas has a broader statistical taxonomy; its linked categories explain the statistical concept and do not imply one-to-one equivalence. The existing generic example bullets remain illustrative scenarios, not extra documented incidents.</p>
+<!--F22-->
+<div class="aa-table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th>Case / campaign record</th>
+<th>Attribution boundary</th>
+<th>Crosslinked analytical views</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UNC5537 and Snowflake customer data theft (2024)</td>
+<td>UNC5537, as tracked by Mandiant; customer-account compromise, not a demonstrated compromise of Snowflake itself</td>
+<td><a href="#case-volumetric-unc5537-snowflake-2024">Volumetric</a> · <a href="#case-geographic-asn-unc5537-snowflake-2024">Geographic / ASN</a> · <a href="#case-data-movement-unc5537-snowflake-2024">Data Movement</a></td>
+</tr>
+<tr>
+<td>HTTP/2 Rapid Reset DDoS campaign (August 2023)</td>
+<td>Operators not named in the cited report</td>
+<td><a href="#case-volumetric-rapid-reset-2023">Volumetric</a> · <a href="#case-frequency-rate-rapid-reset-2023">Frequency / Rate</a></td>
+</tr>
+<tr>
+<td>Midnight Blizzard compromise of Microsoft (Reported January 2024)</td>
+<td>Midnight Blizzard, as attributed by Microsoft</td>
+<td><a href="#case-frequency-rate-midnight-blizzard-2024">Frequency / Rate</a> · <a href="#case-graph-relationship-midnight-blizzard-2024">Graph / Relationship</a> · <a href="#case-geographic-asn-midnight-blizzard-2024">Geographic / ASN</a></td>
+</tr>
+<tr>
+<td>SUNBURST in the SolarWinds supply-chain compromise (2020)</td>
+<td>UNC2452 in contemporaneous Mandiant reporting; a malware observation is not by itself group attribution</td>
+<td><a href="#case-temporal-sunburst-2020">Temporal</a> · <a href="#case-protocol-application-sunburst-2020">Protocol / Application Usage</a></td>
+</tr>
+<tr>
+<td>Industroyer2 attempted disruption of a Ukrainian energy provider (8 April 2022)</td>
+<td>Sandworm, as assessed by ESET and CERT-UA</td>
+<td><a href="#case-temporal-industroyer2-2022">Temporal</a></td>
+</tr>
+<tr>
+<td>Twitter insider access for a foreign official (Conduct addressed in the 2022 Abouammo conviction)</td>
+<td>Ahmad Abouammo, named in the conviction report; indictment allegations about other people are not treated as convictions</td>
+<td><a href="#case-peer-group-twitter-insider">Peer-Group</a></td>
+</tr>
+<tr>
+<td>Storm-1283 OAuth-enabled cryptomining (Reported December 2023)</td>
+<td>Storm-1283, as tracked by Microsoft</td>
+<td><a href="#case-peer-group-storm1283-2023">Peer-Group</a> · <a href="#case-graph-relationship-storm1283-2023">Graph / Relationship</a> · <a href="#case-state-change-storm1283-2023">State-Change</a></td>
+</tr>
+<tr>
+<td>UNC3944 help-desk compromise and SaaS data theft (2023–2024 investigations reported June 2024)</td>
+<td>UNC3944, as tracked by Mandiant; overlapping public names are not assumed to be exact aliases</td>
+<td><a href="#case-sequence-unc3944-saas">Sequence</a> · <a href="#case-identity-access-unc3944-saas">Identity / Access</a> · <a href="#case-data-movement-unc3944-saas">Data Movement</a> · <a href="#case-multi-event-correlation-unc3944-saas">Multi-Event Correlation</a></td>
+</tr>
+<tr>
+<td>BazarCall to Conti intrusion (2021 case reported on 1 August)</td>
+<td>Conti ransomware operators in this investigation; tools alone do not establish actor identity</td>
+<td><a href="#case-sequence-bazarcall-conti">Sequence</a> · <a href="#case-rare-process-service-bazarcall-conti">Rare Process / Service</a> · <a href="#case-multi-event-correlation-bazarcall-conti">Multi-Event Correlation</a></td>
+</tr>
+<tr>
+<td>Storm-0558 forged-token mailbox access (2023)</td>
+<td>Storm-0558, as attributed by Microsoft</td>
+<td><a href="#case-identity-access-storm0558-2023">Identity / Access</a></td>
+</tr>
+<tr>
+<td>MESSAGETAP on telecommunications SMS servers (2019)</td>
+<td>APT41, as attributed by Mandiant</td>
+<td><a href="#case-rare-process-service-messagetap-2019">Rare Process / Service</a></td>
+</tr>
+<tr>
+<td>Lemon Duck exploitation of Exchange servers (March 2021 reporting)</td>
+<td>Lemon Duck activity in Microsoft's report; not reassigned to HAFNIUM</td>
+<td><a href="#case-parent-child-lemon-duck-exchange">Parent-Child Execution</a></td>
+</tr>
+<tr>
+<td>DoejoCrypt activity after Exchange exploitation (March 2021 reporting)</td>
+<td>DoejoCrypt activity in Microsoft's report; malware label, not a proven identity of the operator</td>
+<td><a href="#case-parent-child-doejocrypt-exchange">Parent-Child Execution</a></td>
+</tr>
+<tr>
+<td>OilRig-associated RDAT at a telecommunications organization (April 2020 activity)</td>
+<td>OilRig association assessed by Unit 42; not an attribution inferred from DNS entropy</td>
+<td><a href="#case-protocol-application-oilrig-rdat-2020">Protocol / Application Usage</a></td>
+</tr>
+<tr>
+<td>SCARLETEEL cloud intrusion (2023 reporting)</td>
+<td>SCARLETEEL is the operation label used by Sysdig, not an independently established actor identity</td>
+<td><a href="#case-negative-absence-scarleteel-2023">Negative Anomaly (Absence)</a></td>
+</tr>
+<tr>
+<td>AuKill use before ransomware deployment (January–February 2023 incidents)</td>
+<td>Ransomware incidents involving Medusa Locker or LockBit; no assertion that their operators are one group</td>
+<td><a href="#case-negative-absence-aukill-2023">Negative Anomaly (Absence)</a></td>
+</tr>
+<tr>
+<td>LEMURLOOT in MOVEit data-theft intrusions (May–June 2023)</td>
+<td>FIN11 in Mandiant's updated assessment (initially UNC4857); the separately reported CL0P data-leak claim is not an alias inferred from the account artifact</td>
+<td><a href="#case-state-change-moveit-lemurloot">State-Change</a></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="anomaly-topic-tags">Topic tags</h4>
+<p>These tags link to the relevant sections of this existing article; they do not create new tag landing pages.</p>
+<h5 id="tag-cloud">Cloud and SaaS</h5>
+<p><a href="#anomaly-volumetric">Volumetric</a> · <a href="#anomaly-peer-group">Peer-Group</a> · <a href="#anomaly-sequence">Sequence</a> · <a href="#anomaly-graph-relationship">Graph / Relationship</a> · <a href="#anomaly-geographic-asn">Geographic / ASN</a> · <a href="#anomaly-identity-access">Identity / Access</a> · <a href="#anomaly-data-movement">Data Movement</a> · <a href="#anomaly-negative-absence">Negative Anomaly (Absence)</a> · <a href="#anomaly-state-change">State-Change</a> · <a href="#anomaly-multi-event-correlation">Multi-Event Correlation</a></p>
+<h5 id="tag-network">Network telemetry</h5>
+<p><a href="#anomaly-volumetric">Volumetric</a> · <a href="#anomaly-frequency-rate">Frequency / Rate</a> · <a href="#anomaly-temporal">Temporal</a> · <a href="#anomaly-geographic-asn">Geographic / ASN</a> · <a href="#anomaly-rare-process-service">Rare Process / Service</a> · <a href="#anomaly-protocol-application">Protocol / Application Usage</a></p>
+<h5 id="tag-identity">Identity and access</h5>
+<p><a href="#anomaly-frequency-rate">Frequency / Rate</a> · <a href="#anomaly-peer-group">Peer-Group</a> · <a href="#anomaly-sequence">Sequence</a> · <a href="#anomaly-graph-relationship">Graph / Relationship</a> · <a href="#anomaly-geographic-asn">Geographic / ASN</a> · <a href="#anomaly-identity-access">Identity / Access</a> · <a href="#anomaly-data-movement">Data Movement</a> · <a href="#anomaly-state-change">State-Change</a> · <a href="#anomaly-multi-event-correlation">Multi-Event Correlation</a></p>
+<h5 id="tag-endpoint">Endpoint telemetry</h5>
+<p><a href="#anomaly-temporal">Temporal</a> · <a href="#anomaly-sequence">Sequence</a> · <a href="#anomaly-rare-process-service">Rare Process / Service</a> · <a href="#anomaly-parent-child">Parent-Child Execution</a> · <a href="#anomaly-protocol-application">Protocol / Application Usage</a> · <a href="#anomaly-negative-absence">Negative Anomaly (Absence)</a> · <a href="#anomaly-multi-event-correlation">Multi-Event Correlation</a></p>
+<h5 id="tag-insider">Insider risk</h5>
+<p><a href="#anomaly-peer-group">Peer-Group</a></p>
+<h5 id="tag-ot">Operational technology</h5>
+<p><a href="#anomaly-temporal">Temporal</a></p>
+<h5 id="tag-telemetry-health">Telemetry health</h5>
+<p><a href="#anomaly-negative-absence">Negative Anomaly (Absence)</a></p>
+<h5 id="tag-application">Application audit</h5>
+<p><a href="#anomaly-state-change">State-Change</a></p>
+<h4 id="anomaly-reuse-validation">Reuse and validation</h4>
+<p><strong>ATT&amp;CK currency:</strong> Mappings were reviewed on 2026-09-21; the technical revision uses Enterprise ATT&amp;CK v19.2. The former T1562.001 now points to <a href="https://attack.mitre.org/techniques/T1685/">T1685 — Disable or Modify Tools</a>; The former T1562.008 now points to <a href="https://attack.mitre.org/techniques/T1685/002/">T1685.002 — Disable or Modify Tools: Disable or Modify Cloud Log</a>. The JSON retains these identifier transitions. Vendor finding names remain their vendor-defined identifiers.</p>
+<p>The companion machine-readable evidence register is <a href="https://1200km.com/articles/research/anomaly-incidents.json">available as JSON</a>. It keeps source URLs and publication dates separate from incident periods, and records both the observed behavior and the inferred detection opportunity. Case identifiers support deduplication across anomaly types.</p>
+<p>To evaluate a proposed detector, preserve the source event IDs, normalize entity identifiers and time zones, define the comparison population, and test against both attack and legitimate activity. Freeze thresholds before evaluation. Report missing telemetry, false alerts per entity-day, incident recall and alert precision separately. A high anomaly score is neither group attribution nor an automatic containment decision.</p>
+<p><strong>Implementation boundary:</strong> Incident evidence does not validate a detector. Section 8 now uses maintained query files and explicit telemetry contracts; its execution report distinguishes functional tests from public-recording replay. Section 9 labels synthetic statistical results separately. Neither establishes production precision, recall, connector compatibility or universal thresholds.</p>

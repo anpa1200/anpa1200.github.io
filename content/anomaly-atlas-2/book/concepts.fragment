@@ -1,0 +1,798 @@
+<p>This document lists statistically relevant anomaly types without tying them to any specific application domain. An anomaly is an observation, group of observations, relationship, sequence, or distributional state that deviates meaningfully from an appropriate reference model.</p>
+<p>No single taxonomy is mutually exclusive. The same observation may simultaneously be, for example, a contextual, multivariate, local, and temporal anomaly. The categories below describe different statistical properties of anomalous data.</p>
+<p>The overall taxonomy is grounded in established statistical-outlier and anomaly-detection literature, particularly the broad taxonomies and methodological treatments in Chandola et al. [1], Aggarwal [2], Barnett and Lewis [3], Hodge and Austin [4], and Pang et al. [5].</p>
+<h3 id="topic-fundamental-observation-level-anomalies">Fundamental Observation-Level Anomalies</h3>
+<p>This group defines the basic units at which anomalousness can be expressed: an individual observation, an observation evaluated within context, a collection of observations, a conditionally improbable value, or a large model residual. These concepts form the foundation of the taxonomy because most specialized anomaly types can also be described using one or more of these observation-level perspectives.</p>
+<p>Academic grounding: [1-4, 6-8].</p>
+<h4 id="topic-1-global-point-anomaly">1. Global Point Anomaly</h4>
+<p>A single observation is unusually distant from the overall data distribution. Its anomalousness does not depend on a local neighborhood, time, subgroup, or external context. A value may be considered globally anomalous when it lies in a low-density region or far beyond the central tendency and dispersion of the full population.</p>
+<p>This type assumes that comparing the observation with the entire reference population is meaningful. It can be misleading when the population contains distinct subgroups or when the distribution changes over time.</p>
+<!--T001-->
+<h4 id="topic-2-local-point-anomaly">2. Local Point Anomaly</h4>
+<p>A single observation is unusual relative to nearby or otherwise similar observations, even if it is not unusual relative to the complete population. Local anomalies occur in heterogeneous data where different regions have different densities, scales, or expected behaviors.</p>
+<p>The definition of neighborhood is essential. It may be based on geometric distance, feature similarity, group membership, or a learned manifold. An observation can appear normal globally while being highly improbable within its local neighborhood.</p>
+<!--T002-->
+<h4 id="topic-3-contextual-anomaly">3. Contextual Anomaly</h4>
+<p>An observation is anomalous only under a particular context. The same value may be normal in one context and abnormal in another. Context can include time, location, category, experimental condition, season, population segment, or any conditioning variable.</p>
+<p>A contextual anomaly requires two classes of attributes: contextual attributes that define the relevant comparison set, and behavioral attributes whose values are evaluated within that context.</p>
+<!--T003-->
+<h4 id="topic-4-collective-anomaly">4. Collective Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/frequency-rate/">Frequency / Rate</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/identity-access/">Identity / Access</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A group of observations is anomalous as a collection even though each individual observation may appear normal. The anomaly exists in the group's combined structure, frequency, ordering, shape, or relationship.</p>
+<p>Collective anomalies require a meaningful way to define groups or windows. They commonly occur in sequences, time series, spatial regions, repeated measurements, and transaction sets.</p>
+<!--T004-->
+<h4 id="topic-5-conditional-anomaly">5. Conditional Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/parent-child/">Parent-Child Execution</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/rare-process-service/">Rare Process / Service</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/negative-absence/">Negative Anomaly (Absence)</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>An observation is anomalous because its value is improbable given the values of other variables. The observed value itself may be common, but the conditional combination is rare.</p>
+<p>Formally, the anomaly is associated with a low conditional probability, such as a low value of <code>P(Y | X)</code>. Conditional anomalies are central to regression diagnostics, probabilistic graphical models, and context-aware analysis.</p>
+<!--T005-->
+<h4 id="topic-6-residual-anomaly">6. Residual Anomaly</h4>
+<p>An observation is anomalous because the difference between its observed value and a model's predicted value is unusually large. The residual may be evaluated in absolute terms, relative to expected variance, or against a modeled residual distribution.</p>
+<p>Residual anomalies depend on model adequacy. A large residual can indicate an unusual observation, but it can also expose a misspecified model, omitted variable, incorrect functional form, or structural change.</p>
+<!--T006-->
+<h3 id="topic-baseline-relative-anomalies">Baseline-Relative Anomalies</h3>
+<p>This group distinguishes anomalies by the reference population used for comparison. An observation may be evaluated against its own history, a peer group, the full population, another cohort, or a canonical profile. Selecting the correct baseline is often more consequential than selecting the anomaly-scoring method because a poorly chosen reference can make ordinary differences appear anomalous.</p>
+<p>Academic grounding: [1, 2, 6, 7, 9].</p>
+<h4 id="topic-7-self-baseline-anomaly">7. Self-Baseline Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/geographic-asn/">Geographic / ASN</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/identity-access/">Identity / Access</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/rare-process-service/">Rare Process / Service</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/state-change/">State-Change</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>An entity or process deviates from its own historical distribution. The reference model is specific to the same entity rather than the complete population.</p>
+<p>This approach is useful when entities have stable but substantially different normal behaviors. It requires sufficient historical observations and becomes unreliable during cold-start periods or after legitimate permanent change.</p>
+<!--T007-->
+<h4 id="topic-8-peer-group-anomaly">8. Peer-Group Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/geographic-asn/">Geographic / ASN</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/identity-access/">Identity / Access</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/sequence/">Sequence</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/state-change/">State-Change</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/rare-process-service/">Rare Process / Service</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>An entity deviates from a population of statistically comparable entities. Peers may be defined by known categories or discovered through clustering, similarity, latent representations, or matched covariates.</p>
+<p>Peer-group anomalies are especially useful when an entity has little history. Their quality depends on whether the selected peers are genuinely comparable and whether the peer group itself is sufficiently homogeneous.</p>
+<!--T008-->
+<h4 id="topic-9-population-anomaly">9. Population Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/state-change/">State-Change</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>An observation or entity deviates from the distribution of the full reference population. Unlike a peer-group anomaly, the comparison is not limited to a selected subgroup.</p>
+<p>Population anomalies provide broad coverage but can obscure meaningful subgroup differences. They are most reliable when the population is reasonably homogeneous or when subgroup effects have already been normalized.</p>
+<!--T009-->
+<h4 id="topic-10-cohort-anomaly">10. Cohort Anomaly</h4>
+<p>A complete cohort or subgroup behaves differently from other comparable cohorts. The anomalous unit is the group rather than an individual member.</p>
+<p>Cohort anomalies can appear as shifts in means, variances, proportions, correlations, or outcome distributions. They require controls for cohort size, composition, and confounding variables.</p>
+<!--T010-->
+<h4 id="topic-11-reference-profile-anomaly">11. Reference-Profile Anomaly</h4>
+<p>An observation differs from a predefined or learned canonical profile. The profile may represent a prototype, centroid, expected curve, template, or normative distribution.</p>
+<p>Unlike a self-baseline, the reference profile may be external or shared. The anomaly score reflects distance from that profile and depends strongly on how the profile and distance function are defined.</p>
+<!--T011-->
+<h3 id="topic-magnitude-frequency-and-rate-anomalies">Magnitude, Frequency, and Rate Anomalies</h3>
+<p>This group covers anomalies in scalar size, event frequency, accumulated quantity, timing intervals, duration, and relative composition. These anomalies are usually defined over explicit windows or exposure units and can often be measured with univariate statistical models, provided that denominator effects, dispersion, seasonality, and irregular observation processes are handled correctly.</p>
+<p>Academic grounding: [2, 3, 10, 11].</p>
+<h4 id="topic-12-magnitude-anomaly">12. Magnitude Anomaly</h4>
+<p>A measured value is unusually large or small relative to its expected distribution. Magnitude anomalies concern the level of a variable rather than its frequency, ordering, or relationships.</p>
+<p>They may be one-sided or two-sided and should account for skewness, heavy tails, transformations, and context-dependent variance.</p>
+<!--T012-->
+<h4 id="topic-13-count-anomaly">13. Count Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/protocol-application/">Protocol / Application Usage</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>The number of events or occurrences in a defined interval or group is unusual. Count anomalies are evaluated using count distributions or empirical count baselines.</p>
+<p>The expected variance matters. Poisson assumptions are often too restrictive when data are overdispersed, underdispersed, zero-inflated, or affected by seasonality.</p>
+<!--T013-->
+<h4 id="topic-14-rate-anomaly">14. Rate Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/frequency-rate/">Frequency / Rate</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/volumetric/">Volumetric</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>The number of events per unit of exposure is unusual. Exposure may be time, population size, area, number of opportunities, or another denominator.</p>
+<p>Rate anomalies differ from count anomalies because a high count may be normal under high exposure. Reliable analysis requires a correct and stable denominator.</p>
+<!--T014-->
+<h4 id="topic-15-volume-anomaly">15. Volume Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/protocol-application/">Protocol / Application Usage</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/graph-relationship/">Graph / Relationship</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/volumetric/">Volumetric</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/data-movement/">Data Movement</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/sequence/">Sequence</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>The aggregate quantity accumulated over a window is unusual. Volume may combine many individual measurements and may represent a sum, total mass, total size, or total amount.</p>
+<p>Volume anomalies may result from more events, larger events, or both. Decomposing these components is often necessary to explain the anomaly.</p>
+<!--T015-->
+<h4 id="topic-16-burst-anomaly">16. Burst Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/frequency-rate/">Frequency / Rate</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/sequence/">Sequence</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/peer-group/">Peer-Group</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/multi-event-correlation/">Multi-Event Correlation</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/identity-access/">Identity / Access</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>Events occur in an unusually concentrated cluster over a short interval. A burst is defined by a temporary increase in local event intensity rather than merely a high total count over a long period.</p>
+<p>Burst analysis should compare short-term intensity with both the normal background rate and expected burstiness of the process.</p>
+<!--T016-->
+<h4 id="topic-17-drought-or-silence-anomaly">17. Drought or Silence Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/negative-absence/">Negative Anomaly (Absence)</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>Expected observations or events fail to occur for an unusually long period. This is a negative anomaly based on absence rather than an observed extreme value.</p>
+<p>Detection requires an expectation that observations should occur. Irregular sampling, outages, censoring, and missing data must be distinguished from genuine absence.</p>
+<!--T017-->
+<h4 id="topic-18-duration-anomaly">18. Duration Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/temporal/">Temporal</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/geographic-asn/">Geographic / ASN</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>An event, state, or interval persists for an unusually short or long duration. The anomaly concerns elapsed time rather than event count or magnitude.</p>
+<p>Duration distributions are often skewed or censored, so survival-analysis methods may be more appropriate than symmetric deviation measures.</p>
+<!--T018-->
+<h4 id="topic-19-inter-arrival-time-anomaly">19. Inter-Arrival-Time Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/frequency-rate/">Frequency / Rate</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/temporal/">Temporal</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/protocol-application/">Protocol / Application Usage</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>The time between consecutive events is unusual. Anomalies may be unexpectedly short gaps, unexpectedly long gaps, or a changed distribution of gaps.</p>
+<p>Inter-arrival analysis helps distinguish changes in event timing that aggregate counts can hide. It requires careful handling of nonstationary event rates.</p>
+<!--T019-->
+<h4 id="topic-20-ratio-or-proportion-anomaly">20. Ratio or Proportion Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/protocol-application/">Protocol / Application Usage</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/frequency-rate/">Frequency / Rate</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A ratio, share, composition percentage, or success fraction deviates from its expected range. The total volume may remain normal while the relative composition changes.</p>
+<p>Ratios become unstable with small denominators. Statistical evaluation should account for denominator size and the bounded nature of proportions.</p>
+<!--T020-->
+<h3 id="topic-time-series-and-temporal-anomalies">Time-Series and Temporal Anomalies</h3>
+<p>This group describes deviations whose meaning depends on temporal order or the evolving structure of a process. It includes abnormal trends, shifts, cycles, phases, persistence, synchronization, and temporal dependence. Unlike isolated point anomalies, temporal anomalies may remain invisible unless observations are evaluated as an ordered series with an appropriate historical and seasonal model.</p>
+<p>Academic grounding: [12-16].</p>
+<h4 id="topic-21-temporal-context-anomaly">21. Temporal-Context Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/geographic-asn/">Geographic / ASN</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/identity-access/">Identity / Access</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/temporal/">Temporal</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/sequence/">Sequence</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/state-change/">State-Change</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>An observation is unusual for its specific temporal context, such as time of day, day of week, season, phase, or position within a cycle. The same value may be normal at another time.</p>
+<p>The model must represent relevant periodic patterns and calendars. Otherwise, regular seasonality can be incorrectly flagged as anomalous.</p>
+<!--T021-->
+<h4 id="topic-22-trend-anomaly">22. Trend Anomaly</h4>
+<p>The direction or slope of a series changes unexpectedly. This may be a sudden reversal, unusual acceleration, unusual deceleration, or a trend inconsistent with its historical behavior.</p>
+<p>Trend anomalies differ from point anomalies because individual values may remain within normal ranges while their sustained direction is unusual.</p>
+<!--T022-->
+<h4 id="topic-23-level-shift-anomaly">23. Level-Shift Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/negative-absence/">Negative Anomaly (Absence)</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/volumetric/">Volumetric</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/data-movement/">Data Movement</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/peer-group/">Peer-Group</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>The mean or typical level of a process changes abruptly and remains at the new level. A level shift is a persistent structural change rather than a temporary spike.</p>
+<p>The key challenge is distinguishing a genuine regime change from a long-lived but temporary disturbance.</p>
+<!--T023-->
+<h4 id="topic-24-variance-shift-anomaly">24. Variance-Shift Anomaly</h4>
+<p>The variability of a process changes materially while its mean may remain stable. The process may become unexpectedly volatile or unexpectedly uniform.</p>
+<p>Variance shifts can be more informative than level shifts when instability itself is the abnormal condition. Robust methods are needed because extreme points can falsely suggest increased variance.</p>
+<!--T024-->
+<h4 id="topic-25-change-point-anomaly">25. Change-Point Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/state-change/">State-Change</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A statistically significant boundary separates two segments generated by different processes or parameter values. The changed property may be mean, variance, trend, frequency, correlation, or the full distribution.</p>
+<p>Change-point analysis identifies when a structural transition occurred. It does not automatically determine whether the new regime is undesirable or anomalous in a substantive sense.</p>
+<!--T025-->
+<h4 id="topic-26-seasonal-anomaly">26. Seasonal Anomaly</h4>
+<p>An observation or pattern deviates from the expected seasonal component of a series. It may occur at an unusual phase, have an unusual seasonal magnitude, or violate a recurring cycle.</p>
+<p>Seasonal anomalies require enough history to estimate cycles and must accommodate changing seasonal strength or multiple overlapping periods.</p>
+<!--T026-->
+<h4 id="topic-27-periodicity-anomaly">27. Periodicity Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/temporal/">Temporal</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/data-movement/">Data Movement</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/protocol-application/">Protocol / Application Usage</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>The presence, absence, frequency, or strength of a repeating pattern is unusual. A process may acquire a new periodic cycle, lose an established cycle, or shift its dominant frequency.</p>
+<p>Periodicity anomalies are often examined using spectral density and autocorrelation in the frequency domain, or wavelet representations in the time-frequency domain.</p>
+<!--T027-->
+<h4 id="topic-28-phase-anomaly">28. Phase Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/temporal/">Temporal</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A periodic process remains similar in shape and frequency but occurs earlier or later than expected. The anomaly is a displacement in phase rather than magnitude.</p>
+<p>Phase anomalies can be hidden by aggregate statistics and require alignment against an expected cycle or template.</p>
+<!--T028-->
+<h4 id="topic-29-shape-anomaly">29. Shape Anomaly</h4>
+<p>A segment of a curve or time series has an unusual shape even when its level, duration, and total volume are normal. Shape concerns the internal trajectory, such as rise-and-fall form, curvature, or waveform.</p>
+<p>Shape anomalies commonly require subsequence comparison, functional-data analysis, dynamic time warping, or learned representations.</p>
+<!--T029-->
+<h4 id="topic-30-subsequence-anomaly">30. Subsequence Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/protocol-application/">Protocol / Application Usage</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A contiguous segment of a sequence or time series is unusual relative to other segments. The anomaly may involve its values, shape, transitions, or internal temporal structure.</p>
+<p>The choice of subsequence length strongly influences results. Variable-length methods are needed when anomalous patterns do not have a known duration.</p>
+<!--T030-->
+<h4 id="topic-31-forecast-anomaly">31. Forecast Anomaly</h4>
+<p>An observed future value or interval falls outside the predictive distribution generated from prior observations. Unlike a general residual anomaly, a forecast anomaly explicitly concerns out-of-sample temporal prediction.</p>
+<p>Prediction intervals should account for horizon-dependent uncertainty, seasonality, parameter uncertainty, and changing variance.</p>
+<!--T031-->
+<h4 id="topic-32-autocorrelation-anomaly">32. Autocorrelation Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/temporal/">Temporal</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/data-movement/">Data Movement</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/protocol-application/">Protocol / Application Usage</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>The dependence between observations at one or more time lags changes unexpectedly. Values may individually appear normal while their temporal dependence becomes unusual.</p>
+<p>This anomaly can indicate that a process has become more persistent, more alternating, or differently cyclical without a clear shift in mean or variance.</p>
+<!--T032-->
+<h4 id="topic-33-synchronization-anomaly">33. Synchronization Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/state-change/">State-Change</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/volumetric/">Volumetric</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>Multiple series become unusually synchronized, desynchronized, or phase-locked. The anomaly lies in their temporal coordination rather than in any single series.</p>
+<p>Synchronization analysis must account for shared seasonality and common external drivers that can create expected co-movement.</p>
+<!--T033-->
+<h3 id="topic-distributional-anomalies">Distributional Anomalies</h3>
+<p>This group treats the probability distribution itself as the object being monitored. An anomaly occurs when location, spread, shape, tails, quantiles, entropy, modality, or another distributional property differs from the reference distribution. Distributional analysis is especially useful when individual observations appear plausible but the population generating them has changed.</p>
+<p>Academic grounding: [17-20].</p>
+<h4 id="topic-34-distribution-shift-anomaly">34. Distribution-Shift Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/protocol-application/">Protocol / Application Usage</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/parent-child/">Parent-Child Execution</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/multi-event-correlation/">Multi-Event Correlation</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/state-change/">State-Change</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>The probability distribution generating observations changes materially. Any combination of location, scale, shape, tails, modality, or category probabilities may change.</p>
+<p>Distribution shift is broader than a mean or variance shift. It is often measured through divergence, distance, two-sample tests, or classifier-based comparisons.</p>
+<!--T034-->
+<h4 id="topic-35-covariate-shift">35. Covariate Shift</h4>
+<p>The distribution of input variables changes while the conditional relationship between inputs and outcomes remains approximately stable. Formally, <code>P(X)</code> changes while <code>P(Y | X)</code> remains stable.</p>
+<p>Covariate shift matters because a model may be applied to regions of the input space that were rare or absent during training.</p>
+<!--T035-->
+<h4 id="topic-36-prior-probability-shift">36. Prior-Probability Shift</h4>
+<p>The distribution of outcome classes changes while the class-conditional input distributions remain approximately stable. Formally, <code>P(Y)</code> changes while <code>P(X | Y)</code> remains stable.</p>
+<p>This shift changes expected prevalence and can make previously calibrated probabilities inaccurate even if class-specific patterns have not changed.</p>
+<!--T036-->
+<h4 id="topic-37-concept-drift">37. Concept Drift</h4>
+<p>The relationship between inputs and outcomes changes over time. Formally, <code>P(Y | X)</code> changes, meaning the same input pattern no longer implies the same expected outcome.</p>
+<p>Concept drift directly degrades predictive models. It may be sudden, gradual, incremental, recurring, or localized to part of the feature space.</p>
+<!--T037-->
+<h4 id="topic-38-gradual-drift">38. Gradual Drift</h4>
+<p>A distribution or model relationship changes slowly over an extended period. No single observation or boundary is strongly anomalous, but cumulative movement becomes substantial.</p>
+<p>Gradual drift is difficult to distinguish from normal adaptation and requires comparison across sufficiently separated windows.</p>
+<!--T038-->
+<h4 id="topic-39-sudden-drift">39. Sudden Drift</h4>
+<p>A distribution or relationship changes abruptly between adjacent periods. Sudden drift resembles a change point but emphasizes replacement of the underlying data-generating process.</p>
+<p>Detection speed and false-alarm control are central because little post-change data may initially be available.</p>
+<!--T039-->
+<h4 id="topic-40-recurring-or-seasonal-drift">40. Recurring or Seasonal Drift</h4>
+<p>A previously observed distribution or regime returns after an interval. The process alternates among known states rather than moving permanently in one direction.</p>
+<p>Models that forget old regimes too aggressively may repeatedly misclassify recurring states as novel.</p>
+<!--T040-->
+<h4 id="topic-41-tail-anomaly">41. Tail Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/multi-event-correlation/">Multi-Event Correlation</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/volumetric/">Volumetric</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/data-movement/">Data Movement</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/peer-group/">Peer-Group</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>An observation or group exhibits unusual behavior specifically in the extreme tail of a distribution. Tail anomalies concern rare extremes whose probabilities are poorly estimated by central-distribution models.</p>
+<p>Extreme-value methods are often appropriate. Heavy-tailed data require special care because apparently extreme observations may be expected more often than Gaussian assumptions suggest.</p>
+<!--T041-->
+<h4 id="topic-42-modality-anomaly">42. Modality Anomaly</h4>
+<p>The number, location, size, or shape of modes in a distribution changes unexpectedly. A new cluster may emerge, an existing mode may disappear, or modes may merge or split.</p>
+<p>Summary statistics such as mean and variance can completely miss modality anomalies.</p>
+<!--T042-->
+<h4 id="topic-43-entropy-anomaly">43. Entropy Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/multi-event-correlation/">Multi-Event Correlation</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/protocol-application/">Protocol / Application Usage</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>The uncertainty, diversity, or concentration of a distribution changes unexpectedly. Entropy may rise when outcomes become more dispersed or fall when they become unusually concentrated.</p>
+<p>Entropy anomalies are useful for categorical and probabilistic data but can be sensitive to binning, sample size, and estimation method.</p>
+<!--T043-->
+<h4 id="topic-44-dispersion-anomaly">44. Dispersion Anomaly</h4>
+<p>The spread of observations differs from expectation. This includes changes in variance, interquartile range, median absolute deviation, or another dispersion measure.</p>
+<p>Unlike a variance-shift anomaly, dispersion anomalies may be evaluated outside a time-series setting, such as across groups or batches.</p>
+<!--T044-->
+<h4 id="topic-45-skewness-anomaly">45. Skewness Anomaly</h4>
+<p>The asymmetry of a distribution changes unexpectedly. The center and total variability may remain similar while one tail becomes more pronounced.</p>
+<p>Skewness estimates are sensitive to extremes and require adequate sample size. Robust quantile-based asymmetry measures may be preferable.</p>
+<!--T045-->
+<h4 id="topic-46-kurtosis-or-tail-weight-anomaly">46. Kurtosis or Tail-Weight Anomaly</h4>
+<p>The concentration around the center or weight of the tails changes unexpectedly. A distribution may begin producing extremes more frequently without a major change in variance.</p>
+<p>Classical kurtosis is highly sensitive to outliers, so its interpretation should be supported by robust tail diagnostics.</p>
+<!--T046-->
+<h4 id="topic-47-quantile-anomaly">47. Quantile Anomaly</h4>
+<p>One or more quantiles shift unexpectedly even when aggregate statistics remain stable. Different parts of a distribution may move independently.</p>
+<p>Quantile anomalies are useful for detecting changes concentrated in the lower tail, median, upper tail, or another percentile range.</p>
+<!--T047-->
+<h3 id="topic-multivariate-and-geometric-anomalies">Multivariate and Geometric Anomalies</h3>
+<p>This group covers observations that become anomalous only when several variables and their geometric relationships are considered jointly. It includes unusual feature combinations, distances, directions, covariance structures, manifolds, clusters, and subspaces. These methods can reveal behavior hidden from univariate analysis but require careful scaling, representation, and dimensionality control.</p>
+<p>Academic grounding: [2, 5-9, 21-23].</p>
+<h4 id="topic-48-multivariate-combination-anomaly">48. Multivariate Combination Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/sequence/">Sequence</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/geographic-asn/">Geographic / ASN</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/identity-access/">Identity / Access</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/peer-group/">Peer-Group</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/rare-process-service/">Rare Process / Service</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>An observation contains a combination of feature values that is unusual jointly, even though every individual feature value is common. The anomaly lies in the joint distribution.</p>
+<p>Univariate rules cannot detect these anomalies. Analysis must model covariance, dependence, density, distance, or a learned multivariate representation.</p>
+<!--T048-->
+<h4 id="topic-49-correlation-anomaly">49. Correlation Anomaly</h4>
+<p>The relationship between two or more variables differs from its expected pattern. Variables may stop moving together, become newly correlated, reverse association, or change correlation strength.</p>
+<p>Correlation anomalies can occur without anomalous marginal distributions. Correlation does not imply causation, and changes may be driven by a third variable.</p>
+<!--T049-->
+<h4 id="topic-50-covariance-structure-anomaly">50. Covariance-Structure Anomaly</h4>
+<p>The complete pattern of joint variability among multiple variables changes. This extends correlation anomalies to changes in scale and multivariate dependence structure.</p>
+<p>Covariance anomalies are important in high-dimensional systems but require sufficient observations for stable estimation.</p>
+<!--T050-->
+<h4 id="topic-51-distance-based-anomaly">51. Distance-Based Anomaly</h4>
+<p>An observation is anomalous because it is far from most other observations under a chosen distance metric. Distance may be measured in the original feature space or a transformed representation.</p>
+<p>Results depend heavily on scaling, feature selection, and the distance metric. In high dimensions, distances may become less discriminative.</p>
+<!--T051-->
+<h4 id="topic-52-density-based-anomaly">52. Density-Based Anomaly</h4>
+<p>An observation lies in a region of unusually low estimated probability density. Density-based methods can recognize anomalies that are not necessarily far from the global center.</p>
+<p>Density estimation becomes difficult in high dimensions and can confuse sparse but legitimate subpopulations with anomalies.</p>
+<!--T052-->
+<h4 id="topic-53-cluster-anomaly">53. Cluster Anomaly</h4>
+<p>An observation, small cluster, or entire cluster is unusual relative to the clustering structure. It may be distant from established clusters, belong weakly to every cluster, or form a tiny isolated cluster.</p>
+<p>Cluster anomalies depend on the assumed cluster model. Rare clusters are not automatically anomalous if they represent legitimate minority populations.</p>
+<!--T053-->
+<h4 id="topic-54-boundary-anomaly">54. Boundary Anomaly</h4>
+<p>An observation lies unusually close to, crosses, or destabilizes an expected decision or support boundary. It may occupy a region where class membership or process state is highly ambiguous.</p>
+<p>Boundary anomalies are relevant when the normal region has a meaningful learned boundary, but they can also reflect ordinary uncertainty rather than true abnormality.</p>
+<!--T054-->
+<h4 id="topic-55-manifold-anomaly">55. Manifold Anomaly</h4>
+<p>An observation lies away from the lower-dimensional manifold on which normal high-dimensional data are concentrated. Its individual coordinates may look normal while their geometric combination violates the learned structure.</p>
+<p>Manifold anomalies require a representative sample of normal geometry and can be sensitive to representation-learning errors.</p>
+<!--T055-->
+<h4 id="topic-56-reconstruction-anomaly">56. Reconstruction Anomaly</h4>
+<p>A model trained to reconstruct typical observations produces unusually high reconstruction error for a new observation. The anomaly is defined by failure to represent the observation using learned normal patterns.</p>
+<p>High reconstruction error can indicate novelty, but overly flexible models may reconstruct anomalies well, while poorly trained models may fail on legitimate data.</p>
+<!--T056-->
+<h4 id="topic-57-latent-space-anomaly">57. Latent-Space Anomaly</h4>
+<p>An observation has an unusual position or probability in a learned latent representation. The latent space may summarize complex nonlinear relationships from the original data.</p>
+<p>Interpretability is a major limitation because anomalous latent coordinates may not map clearly back to observable features.</p>
+<!--T057-->
+<h4 id="topic-58-leverage-point-anomaly">58. Leverage-Point Anomaly</h4>
+<p>An observation has unusual predictor values and therefore exerts disproportionate influence on a fitted model. A leverage point may or may not have a large residual.</p>
+<p>High leverage is not inherently erroneous. Such observations may contain valuable information about poorly sampled regions of the predictor space.</p>
+<!--T058-->
+<h4 id="topic-59-influential-observation-anomaly">59. Influential-Observation Anomaly</h4>
+<p>Removing an observation substantially changes estimated parameters, predictions, or conclusions. Influence combines aspects of leverage and residual size.</p>
+<p>Influential observations deserve investigation because they can dominate results, but they may be valid and substantively important.</p>
+<!--T059-->
+<h3 id="topic-sequential-and-process-anomalies">Sequential and Process Anomalies</h3>
+<p>This group focuses on ordered events, state transitions, subsequences, workflows, and process executions. An anomaly may be caused by an unusual event order, an improbable transition, a missing or repeated step, or a deviation from an expected process model. The individual events may be common; their ordering and process context create the anomaly.</p>
+<p>Academic grounding: [1, 2, 12, 24, 25].</p>
+<h4 id="topic-60-sequence-order-anomaly">60. Sequence-Order Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/sequence/">Sequence</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/parent-child/">Parent-Child Execution</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/multi-event-correlation/">Multi-Event Correlation</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>Events occur in an unusual order even though the individual events are common. The anomaly is defined by the ordering relation.</p>
+<p>Sequence-order anomalies require a model of expected transitions or permissible orderings. They may be hidden when events are analyzed independently.</p>
+<!--T060-->
+<h4 id="topic-61-transition-anomaly">61. Transition Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/sequence/">Sequence</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/parent-child/">Parent-Child Execution</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/multi-event-correlation/">Multi-Event Correlation</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/temporal/">Temporal</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/identity-access/">Identity / Access</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A transition from one state or event type to another is unusually improbable. The states themselves may be normal, but the edge between them is rare.</p>
+<p>Transition anomalies are commonly modeled using transition matrices, Markov models, state machines, or conditional sequence models.</p>
+<!--T061-->
+<h4 id="topic-62-repetition-anomaly">62. Repetition Anomaly</h4>
+<p>An event, symbol, state, or subsequence repeats an unusual number of times. The anomaly may be excessive repetition or unexpectedly missing repetition.</p>
+<p>Repetition should be evaluated relative to expected sequence length and normal recurrence behavior.</p>
+<!--T062-->
+<h4 id="topic-63-sequence-length-anomaly">63. Sequence-Length Anomaly</h4>
+<p>A complete sequence contains an unusually large or small number of events. The event composition and ordering may otherwise be normal.</p>
+<p>Length anomalies require comparable sequence boundaries and can be confounded by truncation or incomplete observation.</p>
+<!--T063-->
+<h4 id="topic-64-path-anomaly">64. Path Anomaly</h4>
+<p>A trajectory through a state space, process, or network follows an unusual route. Individual transitions may be common while the complete path is rare.</p>
+<p>Path anomalies require a model of typical routes and should account for path length, alternative routes, and endpoint frequency.</p>
+<!--T064-->
+<h4 id="topic-65-process-conformance-anomaly">65. Process-Conformance Anomaly</h4>
+<p>An observed process instance violates or deviates from an expected process model. Deviations may include skipped states, unexpected states, rework loops, timing violations, or forbidden transitions.</p>
+<p>The reference process may be prescribed or learned. A rigid reference model can incorrectly label legitimate process variation as anomalous.</p>
+<!--T065-->
+<h4 id="topic-66-motif-anomaly">66. Motif Anomaly</h4>
+<p>A recurring local pattern or motif appears with unusual frequency, disappears, or has an unusual structure. Motifs may occur in sequences, time series, graphs, or spatial data.</p>
+<p>Motif anomalies focus on repeated structural units rather than entire observations or processes.</p>
+<!--T066-->
+<h4 id="topic-67-event-composition-anomaly">67. Event-Composition Anomaly</h4>
+<p>A sequence or group contains an unusual mixture of event types, even if its total length and ordering are not unusual.</p>
+<p>Composition anomalies are often evaluated using category proportions, divergence measures, or topic-like representations.</p>
+<!--T067-->
+<h3 id="topic-graph-and-relationship-anomalies">Graph and Relationship Anomalies</h3>
+<p>This group represents data as entities connected by relationships and identifies unusual nodes, edges, paths, neighborhoods, subgraphs, or changes in graph structure. Graph anomalies are appropriate when interactions and connectivity carry more information than isolated entity attributes. Their interpretation depends on the graph definition, edge semantics, and observation period.</p>
+<p>Academic grounding: [26-30].</p>
+<h4 id="topic-68-node-anomaly">68. Node Anomaly</h4>
+<p>A node has unusual attributes, connectivity, position, or behavior relative to other nodes. Its anomaly may arise from its features, graph structure, or both.</p>
+<p>Appropriate comparisons often depend on node type and role because different classes of nodes naturally have different connectivity patterns.</p>
+<!--T068-->
+<h4 id="topic-69-edge-anomaly">69. Edge Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/sequence/">Sequence</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/temporal/">Temporal</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/geographic-asn/">Geographic / ASN</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/rare-process-service/">Rare Process / Service</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/parent-child/">Parent-Child Execution</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A relationship between two nodes is unusual because it is new, rare, unexpected, unusually weighted, or inconsistent with node attributes.</p>
+<p>Edge anomalies require a model of expected relationships. A globally rare edge may still be normal for a particular pair of node types.</p>
+<!--T069-->
+<h4 id="topic-70-subgraph-anomaly">70. Subgraph Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/graph-relationship/">Graph / Relationship</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/multi-event-correlation/">Multi-Event Correlation</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A connected group of nodes and edges has an unusual internal structure or relationship to the larger graph. Individual nodes and edges may not appear anomalous independently.</p>
+<p>Examples of anomalous properties include density, topology, attribute composition, or connectivity to the rest of the graph.</p>
+<!--T070-->
+<h4 id="topic-71-community-anomaly">71. Community Anomaly</h4>
+<p>A graph community has unusual structure, membership, behavior, or evolution relative to other communities. It may be unusually dense, sparse, isolated, mixed, or unstable.</p>
+<p>Community anomalies depend on the selected community-detection method and can change as graph resolution changes.</p>
+<!--T071-->
+<h4 id="topic-72-degree-anomaly">72. Degree Anomaly</h4>
+<p>A node has an unusually high or low number of connections relative to comparable nodes. Weighted degree or type-specific degree may be more informative than raw degree.</p>
+<p>Degree anomalies are simple and interpretable but may miss unusual relationship patterns with normal connection counts.</p>
+<!--T072-->
+<h4 id="topic-73-centrality-anomaly">73. Centrality Anomaly</h4>
+<p>A node's importance or structural role is unusual according to a centrality measure such as betweenness, closeness, or eigenvector centrality (including variants such as PageRank for directed graphs).</p>
+<p>Different centrality measures capture different meanings. Anomaly claims must state which structural role is unexpectedly strong or weak.</p>
+<!--T073-->
+<h4 id="topic-74-graph-path-length-anomaly">74. Graph-Path-Length Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/graph-relationship/">Graph / Relationship</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/identity-access/">Identity / Access</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/state-change/">State-Change</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>The distance between nodes, or the route used to connect them, is unusually short, long, or improbable. This can indicate unexpected reachability or separation.</p>
+<p>Path-length anomalies require a stable definition of allowed edge types, direction, and weights.</p>
+<!--T074-->
+<h4 id="topic-75-graph-evolution-anomaly">75. Graph-Evolution Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/graph-relationship/">Graph / Relationship</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/identity-access/">Identity / Access</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/state-change/">State-Change</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/frequency-rate/">Frequency / Rate</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>The graph changes unusually over time. Nodes, edges, communities, or structural metrics may appear, disappear, merge, split, or rewire at unexpected rates.</p>
+<p>This anomaly requires temporal snapshots or event-based graph updates and should distinguish ordinary churn from structural change.</p>
+<!--T075-->
+<h4 id="topic-76-bipartite-relationship-anomaly">76. Bipartite-Relationship Anomaly</h4>
+<p>An unusual association appears between two distinct classes of entities in a bipartite graph. The anomaly can involve a rare edge, unusual neighborhood overlap, or atypical matching pattern.</p>
+<p>Bipartite models preserve entity-type distinctions that would be lost in a single homogeneous graph.</p>
+<!--T076-->
+<h4 id="topic-77-fan-in-anomaly">77. Fan-In Anomaly</h4>
+<p>An unusually large or small number of source nodes connect to a destination node within a relevant period or context.</p>
+<p>Fan-in anomalies are degree anomalies with a directional and often temporal interpretation.</p>
+<!--T077-->
+<h4 id="topic-78-fan-out-anomaly">78. Fan-Out Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/frequency-rate/">Frequency / Rate</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/identity-access/">Identity / Access</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/multi-event-correlation/">Multi-Event Correlation</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/graph-relationship/">Graph / Relationship</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A source node connects to an unusually large or small number of destination nodes within a relevant period or context.</p>
+<p>Fan-out should be normalized by the source node's role, activity level, and expected opportunity to create connections.</p>
+<!--T078-->
+<h3 id="topic-spatial-and-spatiotemporal-anomalies">Spatial and Spatiotemporal Anomalies</h3>
+<p>This group describes deviations involving physical or logical location, spatial neighborhoods, movement, trajectories, and the interaction between space and time. Spatial context can make an otherwise ordinary value anomalous when it occurs in an unexpected region or movement pattern. Reliable analysis must account for spatial dependence, boundaries, scale, and sampling density.</p>
+<p>Academic grounding: [2, 31-33].</p>
+<h4 id="topic-79-spatial-point-anomaly">79. Spatial Point Anomaly</h4>
+<p>An observation occurs at an unusual location relative to the spatial distribution of observations. It may be isolated, far from clusters, or located in a low-density region.</p>
+<p>Distance metrics should respect the geometry of the space, and heterogeneous spatial density should be handled explicitly.</p>
+<!--T079-->
+<h4 id="topic-80-spatial-context-anomaly">80. Spatial-Context Anomaly</h4>
+<p>A measured value is unusual for its location even though the value is normal globally. The anomaly is conditional on spatial context.</p>
+<p>Spatial autocorrelation and regional differences must be modeled to avoid treating legitimate geographic variation as anomalous.</p>
+<!--T080-->
+<h4 id="topic-81-spatial-cluster-anomaly">81. Spatial Cluster Anomaly</h4>
+<p>A geographic or geometric region contains an unusual concentration or scarcity of observations. The anomaly concerns the region as a collective.</p>
+<p>Spatial scan methods often compare observed and expected counts while accounting for population or exposure.</p>
+<!--T081-->
+<h4 id="topic-82-trajectory-anomaly">82. Trajectory Anomaly</h4>
+<p>A moving entity follows an unusual route, speed profile, direction, stop pattern, or destination sequence.</p>
+<p>Trajectory anomalies combine spatial and temporal structure. They require normalization for trip purpose, origin, destination, and environmental constraints.</p>
+<!--T082-->
+<h4 id="topic-83-spatiotemporal-anomaly">83. Spatiotemporal Anomaly</h4>
+<p>An observation or cluster is unusual only when both location and time are considered jointly. A normal event at a normal location may still be anomalous at a particular time.</p>
+<p>These anomalies require models that represent spatial dependence, temporal dependence, and their interaction.</p>
+<!--T083-->
+<h3 id="topic-categorical-textual-and-structured-data-anomalies">Categorical, Textual, and Structured-Data Anomalies</h3>
+<p>This group covers anomalies in non-continuous and structured representations, including categories, combinations of categories, strings, documents, schemas, and hierarchical records. Anomalousness may arise from rarity, novelty, unexpected composition, unusual textual structure, or violation of an expected schema. Meaningful feature representation is essential because ordinary geometric distance is often inappropriate for these data types.</p>
+<p>Academic grounding: [2, 34, 35].</p>
+<h4 id="topic-84-rare-category-anomaly">84. Rare-Category Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/protocol-application/">Protocol / Application Usage</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/rare-process-service/">Rare Process / Service</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/sequence/">Sequence</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/identity-access/">Identity / Access</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/state-change/">State-Change</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A categorical value appears with unusually low frequency. The rarity may be global, contextual, entity-specific, or peer-relative.</p>
+<p>Rare categories are not automatically anomalous. Statistical treatment should account for expected long-tail behavior and sample size.</p>
+<!--T084-->
+<h4 id="topic-85-novel-category-anomaly">85. Novel-Category Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/sequence/">Sequence</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/parent-child/">Parent-Child Execution</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/temporal/">Temporal</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/state-change/">State-Change</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/rare-process-service/">Rare Process / Service</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A previously unseen categorical value appears. This is a special case of novelty detection where the observation lies outside the known category vocabulary.</p>
+<p>Novel categories may represent genuine new states, data-entry variation, schema evolution, or errors.</p>
+<!--T085-->
+<h4 id="topic-86-category-combination-anomaly">86. Category-Combination Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/state-change/">State-Change</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/parent-child/">Parent-Child Execution</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/rare-process-service/">Rare Process / Service</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/sequence/">Sequence</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/multi-event-correlation/">Multi-Event Correlation</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A combination of individually common categorical values is rare or previously unseen. The anomaly lies in co-occurrence rather than in any single category.</p>
+<p>Contingency models, association analysis, and probabilistic graphical models can represent expected combinations.</p>
+<!--T086-->
+<h4 id="topic-87-categorical-distribution-anomaly">87. Categorical-Distribution Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/protocol-application/">Protocol / Application Usage</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/peer-group/">Peer-Group</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/volumetric/">Volumetric</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>The frequency distribution across categories changes unexpectedly. New dominance, loss of diversity, or shifts among categories may occur without any novel category.</p>
+<p>Evaluation should account for sample size and distinguish random multinomial variation from substantive change.</p>
+<!--T087-->
+<h4 id="topic-88-textual-likelihood-anomaly">88. Textual-Likelihood Anomaly</h4>
+<p>A text sequence has unusually low probability under a language or token model. The anomaly may arise from vocabulary, syntax, style, semantics, or token ordering.</p>
+<p>Low likelihood can reflect novelty, another language, specialized terminology, corruption, or model limitations rather than true abnormality.</p>
+<!--T088-->
+<h4 id="topic-89-semantic-anomaly">89. Semantic Anomaly</h4>
+<p>An observation's meaning is inconsistent with the expected semantic context, even if its surface form is common. Semantic anomalies depend on representations of meaning rather than exact values.</p>
+<p>They are difficult to interpret and sensitive to the quality and domain coverage of the semantic model.</p>
+<!--T089-->
+<h4 id="topic-90-schema-anomaly">90. Schema Anomaly</h4>
+<p>The structure of a record differs from the expected schema. Fields may be missing, added, renamed, moved, nested differently, or assigned unexpected types.</p>
+<p>Schema anomalies may indicate valid evolution or data-quality problems. They should be separated from behavioral anomalies in the values themselves.</p>
+<!--T090-->
+<h3 id="topic-cross-source-and-cross-view-anomalies">Cross-Source and Cross-View Anomalies</h3>
+<p>This group identifies anomalies that emerge only when multiple observations, representations, sensors, or data sources are compared. The anomaly may be a contradiction, a missing correspondence, or an improbable relationship across otherwise normal views. Cross-source analysis can expose behavior that no single source can identify, but it depends on reliable entity resolution, temporal alignment, and source semantics.</p>
+<p>Academic grounding: [36, 37].</p>
+<h4 id="topic-91-cross-source-inconsistency-anomaly">91. Cross-Source Inconsistency Anomaly</h4>
+<p>Two or more data sources that should agree provide incompatible observations. The anomaly is a contradiction across sources.</p>
+<p>Reliable detection requires entity resolution, aligned timestamps, comparable definitions, and an explicit model of expected agreement.</p>
+<!--T091-->
+<h4 id="topic-92-missing-correspondence-anomaly">92. Missing-Correspondence Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/negative-absence/">Negative Anomaly (Absence)</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>An observation appears in one source without an expected corresponding observation in another source. This is a cross-source negative anomaly.</p>
+<p>The expected correspondence and acceptable delay must be defined carefully because collection gaps can mimic the same pattern.</p>
+<!--T092-->
+<h4 id="topic-93-cross-view-anomaly">93. Cross-View Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/sequence/">Sequence</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/parent-child/">Parent-Child Execution</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/multi-event-correlation/">Multi-Event Correlation</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>An entity appears normal under each individual representation but inconsistent when multiple views are considered jointly. Views may contain different feature sets, modalities, or measurement systems.</p>
+<p>Cross-view analysis is useful when no single source captures the full structure of normal behavior.</p>
+<!--T093-->
+<h4 id="topic-94-multimodal-anomaly">94. Multimodal Anomaly</h4>
+<p>Data from different modalities form an unusual combination, such as an unexpected pairing between numeric, categorical, textual, image, audio, or temporal representations.</p>
+<p>Multimodal anomalies require aligned observations and a model of normal cross-modal dependence.</p>
+<!--T094-->
+<h3 id="topic-model-prediction-and-uncertainty-anomalies">Model, Prediction, and Uncertainty Anomalies</h3>
+<p>This group defines anomalousness through the behavior of predictive or probabilistic models. Relevant signals include large prediction errors, disagreement among models, unusual uncertainty, low confidence, or observations outside the model's learned domain. These anomalies may indicate unusual data, model degradation, insufficient knowledge, or a mismatch between training and deployment conditions.</p>
+<p>Academic grounding: [5, 9, 20, 38-41].</p>
+<h4 id="topic-95-prediction-confidence-anomaly">95. Prediction-Confidence Anomaly</h4>
+<p>A model produces unusually low confidence, high uncertainty, or disagreement among plausible predictions. The input may be outside well-supported regions of the training distribution.</p>
+<p>Low confidence is not the same as anomaly, but it is a useful indicator that the model lacks a reliable basis for prediction.</p>
+<!--T095-->
+<h4 id="topic-96-out-of-distribution-anomaly">96. Out-of-Distribution Anomaly</h4>
+<p>An observation is generated from a distribution meaningfully different from the model's training distribution. It may still resemble known data superficially while violating deeper learned structure.</p>
+<p>Out-of-distribution detection is broader than class novelty because the observation may belong to a known class under changed conditions.</p>
+<!--T096-->
+<h4 id="topic-97-novelty-anomaly">97. Novelty Anomaly</h4>
+<p>A valid but previously unobserved pattern appears outside the known normal set. Novelty detection typically assumes that training data represent normal behavior and asks whether new observations belong to that normal distribution.</p>
+<p>Novelty differs from generic outlier detection because training data are usually expected to be relatively uncontaminated.</p>
+<!--T097-->
+<h4 id="topic-98-model-disagreement-anomaly">98. Model-Disagreement Anomaly</h4>
+<p>Multiple models, estimators, or measurement methods produce unusually inconsistent results for the same observation. The disagreement itself is treated as an anomaly signal.</p>
+<p>Disagreement may identify ambiguous, novel, or poorly measured cases, but it can also arise from correlated model weaknesses or inconsistent preprocessing.</p>
+<!--T098-->
+<h4 id="topic-99-calibration-anomaly">99. Calibration Anomaly</h4>
+<p>Observed outcome frequencies no longer match predicted probabilities. For example, events assigned a certain predicted probability occur much more or less frequently than expected.</p>
+<p>Calibration anomalies indicate that uncertainty estimates or probabilities are no longer reliable, even when ranking performance remains acceptable.</p>
+<!--T099-->
+<h4 id="topic-100-uncertainty-structure-anomaly">100. Uncertainty-Structure Anomaly</h4>
+<p>The magnitude, distribution, or source of uncertainty changes unexpectedly. Measurement noise, predictive variance, or disagreement may increase, decrease, or become concentrated in new regions.</p>
+<p>This anomaly can reveal changing data quality, model degradation, or a transition into unfamiliar operating conditions.</p>
+<!--T100-->
+<h3 id="topic-data-quality-and-measurement-anomalies">Data-Quality and Measurement Anomalies</h3>
+<p>This group concerns anomalies introduced by collection, measurement, transmission, transformation, or storage rather than by the underlying phenomenon being studied. Missingness, duplication, impossible values, timestamp defects, sampling changes, and sensor drift can all resemble substantive anomalies. Identifying these conditions is necessary before interpreting statistical deviations as meaningful behavior.</p>
+<p>Academic grounding: [3, 42-45].</p>
+<h4 id="topic-101-missingness-anomaly">101. Missingness Anomaly</h4>
+<p>Values are missing at an unusual rate, in an unusual pattern, or under unusual conditions. Missingness can itself carry information and may not be random.</p>
+<p>Analysis should distinguish missing completely at random, missing at random conditional on observed variables, and missing not at random.</p>
+<!--T101-->
+<h4 id="topic-102-sampling-rate-anomaly">102. Sampling-Rate Anomaly</h4>
+<p>The frequency or pattern at which observations are collected changes unexpectedly. Apparent changes in the measured process may actually result from altered sampling.</p>
+<p>Sampling anomalies must be identified before interpreting count, rate, timing, or distribution anomalies.</p>
+<!--T102-->
+<h4 id="topic-103-measurement-error-anomaly">103. Measurement-Error Anomaly</h4>
+<p>A value is implausible because of sensor error, recording error, transformation error, or unit mismatch rather than a genuine change in the underlying process.</p>
+<p>Statistical detection may use physical constraints, redundancy, smoothness, or cross-source consistency, but determining the cause often requires metadata.</p>
+<!--T103-->
+<h4 id="topic-104-precision-or-resolution-anomaly">104. Precision or Resolution Anomaly</h4>
+<p>The granularity, rounding, or numerical precision of measurements changes unexpectedly. Values may become unusually quantized, truncated, or precise.</p>
+<p>This can alter distributions and create artificial patterns that resemble behavioral change.</p>
+<!--T104-->
+<h4 id="topic-105-duplicate-anomaly">105. Duplicate Anomaly</h4>
+<p>Observations are repeated unexpectedly, either exactly or approximately. Duplicate anomalies can inflate counts, distort distributions, and create false sequence patterns.</p>
+<p>Duplicate detection must define whether repeated observations are impossible, unlikely, or legitimate repeated events.</p>
+<!--T105-->
+<h4 id="topic-106-timestamp-anomaly">106. Timestamp Anomaly</h4>
+<p>Timestamps are missing, duplicated, out of order, implausibly distant, or inconsistent across sources. The underlying observation may be valid while its temporal metadata are anomalous.</p>
+<p>Timestamp anomalies can invalidate sequence, rate, and time-series analyses if not corrected first.</p>
+<!--T106-->
+<h4 id="topic-107-unit-or-scale-anomaly">107. Unit or Scale Anomaly</h4>
+<p>Measurements use an unexpected unit, scale, transformation, or magnitude convention. The resulting values may appear extreme but are not substantively anomalous.</p>
+<p>Unit anomalies often create abrupt multiplicative shifts and should be checked before concluding that a process changed.</p>
+<!--T107-->
+<h4 id="topic-108-censoring-or-truncation-anomaly">108. Censoring or Truncation Anomaly</h4>
+<p>The observed data become unexpectedly limited by detection bounds, reporting caps, selection criteria, or incomplete observation windows.</p>
+<p>Censoring changes the visible distribution without necessarily changing the underlying process. Statistical models must represent the observation mechanism.</p>
+<!--T108-->
+<h3 id="topic-composite-and-higher-order-anomalies">Composite and Higher-Order Anomalies</h3>
+<p>This group captures anomalies formed by combinations, interactions, propagation patterns, or emerging structures that exceed a single statistical dimension. Such anomalies may combine several weak signals, spread across entities, evolve through stages, or appear only at a higher level of aggregation. They are useful for representing complex systems but require explicit definitions to avoid vague or unfalsifiable anomaly labels.</p>
+<p>Academic grounding: [2, 4, 5, 23, 46-48].</p>
+<h4 id="topic-109-multi-signal-composite-anomaly">109. Multi-Signal Composite Anomaly</h4>
+<p>Several individually weak deviations combine into a statistically unusual joint state. No single signal is sufficient, but their co-occurrence produces strong evidence against the reference model.</p>
+<p>Composite anomalies require principled score combination and controls for dependence among signals to avoid overstating evidence.</p>
+<!--T109-->
+<h4 id="topic-110-hierarchical-anomaly">110. Hierarchical Anomaly</h4>
+<p>An anomaly occurs at one or more levels of a hierarchy, such as observation, entity, subgroup, region, or population. A lower-level anomaly may aggregate into a higher-level anomaly, or a group may be anomalous despite normal members.</p>
+<p>Hierarchical models help separate variation attributable to each level and identify where the deviation originates.</p>
+<!--T110-->
+<h4 id="topic-111-persistent-anomaly">111. Persistent Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/temporal/">Temporal</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/data-movement/">Data Movement</a> · <a href="https://1200km.com/anomaly-detection-atlas/families/protocol-application/">Protocol / Application Usage</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A deviation remains anomalous across multiple observations or periods. Persistence distinguishes sustained abnormal behavior from transient noise.</p>
+<p>Persistence can be defined through consecutive exceedances, accumulated anomaly score, or time spent outside an expected state.</p>
+<!--T111-->
+<h4 id="topic-112-transient-anomaly">112. Transient Anomaly</h4>
+<p>A deviation is brief and returns quickly to the reference regime. Transient anomalies include spikes, dips, short bursts, and temporary structural disruptions.</p>
+<p>Their importance depends on duration, magnitude, and the normal short-term volatility of the process.</p>
+<!--T112-->
+<h4 id="topic-113-emerging-anomaly">113. Emerging Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/peer-group/">Peer-Group</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>A weak deviation grows over time and becomes increasingly distinguishable from normal behavior. Early observations may not individually meet an anomaly threshold.</p>
+<p>Emerging anomalies require accumulation methods that detect consistent directional evidence without waiting for a fully developed extreme.</p>
+<!--T113-->
+<h4 id="topic-114-cascading-anomaly">114. Cascading Anomaly</h4>
+<p><strong>Research in context:</strong> <a href="https://1200km.com/anomaly-detection-atlas/families/volumetric/">Volumetric</a>. Linked through catalog models that reference this definition; not a one-to-one taxonomy or sensor-equivalence claim.</p>
+<p>An anomaly in one component, variable, or level propagates through related components and produces a structured series of secondary deviations.</p>
+<p>The statistical challenge is distinguishing propagation from independent coincident anomalies and identifying the earliest anomalous source.</p>
+<!--T114-->
+<h4 id="topic-115-compensating-anomaly">115. Compensating Anomaly</h4>
+<p>Multiple unusual changes offset one another in aggregate statistics. For example, one component rises while another falls, leaving the total apparently normal.</p>
+<p>Compensating anomalies demonstrate why aggregate monitoring alone can miss substantial internal redistribution.</p>
+<!--T115-->
+<h4 id="topic-116-masked-anomaly">116. Masked Anomaly</h4>
+<p>An anomalous observation is hidden because other anomalies, high variance, aggregation, or model contamination make it appear normal.</p>
+<p>Masking is a major problem in non-robust estimation because anomalies can alter the reference model used to detect themselves.</p>
+<!--T116-->
+<h4 id="topic-117-swamping-anomaly-effect">117. Swamping Anomaly Effect</h4>
+<p>Normal observations are incorrectly classified as anomalous because true anomalies distort the estimated reference distribution or model.</p>
+<p>Swamping is the counterpart to masking. Robust estimation and iterative analysis can reduce both effects.</p>
+<!--T117-->
+<h4 id="topic-118-adversarially-induced-statistical-anomaly">118. Adversarially Induced Statistical Anomaly</h4>
+<p>Observations are deliberately constructed to alter, evade, or exploit a statistical model. This includes gradual contamination, crafted boundary cases, and manipulation of reference data.</p>
+<p>From a purely statistical perspective, the defining feature is that the data-generating process responds strategically to the detector rather than remaining passive.</p>
+<!--T118-->
+<h3 id="topic-cybersecurity-activity-examples">Cybersecurity Activity Examples</h3>
+<p>The following examples show how statistical anomaly types can explain observable suspicious or malicious activity. These links lead to the <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/">activity-to-anomaly mapping catalog</a>, where each activity is described in terms of its comparison unit, expected behavior, measurable deviation, ATT&amp;CK technique, and evidence sources. Statistical deviation is supporting evidence, not proof of malicious intent.</p>
+<div class="aa-table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th>Statistical anomaly type</th>
+<th>Linked suspicious or malicious activity examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#topic-4-collective-anomaly">Collective Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#password-spraying">Low-volume password failures distributed across many accounts</a></td>
+</tr>
+<tr>
+<td><a href="#topic-5-conditional-anomaly">Conditional Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#trusted-binary-proxy-execution">Trusted system binary launches unexpected content</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#masquerading">object renamed to resemble a trusted object</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#credential-dumping">protected credential resource accessed by an unusual process</a></td>
+</tr>
+<tr>
+<td><a href="#topic-7-self-baseline-anomaly">Self-Baseline Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#valid-account-abuse">Valid credentials used from an unexpected context</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#command-interpreter-execution">command interpreter execution outside a host or user's normal pattern</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#autostart-change">new autostart configuration</a></td>
+</tr>
+<tr>
+<td><a href="#topic-8-peer-group-anomaly">Peer-Group Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#container-exec">Unexpected container administration command</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#privileged-container">privileged container unlike peer workloads</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#cloud-enumeration">cloud-resource enumeration unlike role peers</a></td>
+</tr>
+<tr>
+<td><a href="#topic-9-population-anomaly">Population Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#supply-chain-installation">Synchronized behavioral change after a compromised software installation</a></td>
+</tr>
+<tr>
+<td><a href="#topic-13-count-anomaly">Count Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#public-web-enumeration">Unusually many public web paths requested in a session</a></td>
+</tr>
+<tr>
+<td><a href="#topic-14-rate-anomaly">Rate Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#external-service-scanning">External service scanning</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#password-guessing">password guessing</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#internal-service-scanning">internal service scanning</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#service-disruption">service disruption</a></td>
+</tr>
+<tr>
+<td><a href="#topic-15-volume-anomaly">Volume Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#dns-enumeration">DNS enumeration</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#bulk-data-access">bulk data access</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#large-outbound-transfer">large outbound transfer</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#data-destruction">data destruction</a></td>
+</tr>
+<tr>
+<td><a href="#topic-16-burst-anomaly">Burst Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#mfa-fatigue">Repeated MFA prompts</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#kerberoasting">service-ticket request burst</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#secret-retrieval">sudden secret retrieval</a></td>
+</tr>
+<tr>
+<td><a href="#topic-17-drought-or-silence-anomaly">Drought or Silence Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#indicator-removal">Indicator or telemetry removal</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#tool-disablement">security sensor or logging disabled</a></td>
+</tr>
+<tr>
+<td><a href="#topic-18-duration-anomaly">Duration Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#external-remote-session">External remote-service session with unusual duration</a></td>
+</tr>
+<tr>
+<td><a href="#topic-19-inter-arrival-time-anomaly">Inter-Arrival-Time Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#mfa-fatigue">Repeated MFA prompts</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#periodic-c2">periodic command-and-control communication</a></td>
+</tr>
+<tr>
+<td><a href="#topic-20-ratio-or-proportion-anomaly">Ratio or Proportion Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#public-web-enumeration">Abnormal web response-code composition</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#password-guessing">password-guessing failure ratio</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#mfa-fatigue">MFA denial ratio</a></td>
+</tr>
+<tr>
+<td><a href="#topic-21-temporal-context-anomaly">Temporal-Context Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#valid-account-abuse">Valid-account use at an unusual time</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#external-remote-session">external remote session outside normal hours</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#serverless-execution">unexpected serverless invocation</a></td>
+</tr>
+<tr>
+<td><a href="#topic-23-level-shift-anomaly">Level-Shift Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#tool-disablement">Security telemetry drops to zero</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#bulk-data-access">sustained bulk data access</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#resource-hijacking">resource hijacking</a></td>
+</tr>
+<tr>
+<td><a href="#topic-25-change-point-anomaly">Change-Point Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#autostart-change">Startup or logon configuration abruptly changes</a></td>
+</tr>
+<tr>
+<td><a href="#topic-27-periodicity-anomaly">Periodicity Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#low-and-slow-exfiltration">Low-and-slow exfiltration</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#periodic-c2">periodic command-and-control communication</a></td>
+</tr>
+<tr>
+<td><a href="#topic-28-phase-anomaly">Phase Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#scheduled-execution">Scheduled execution occurs at a changed phase</a></td>
+</tr>
+<tr>
+<td><a href="#topic-30-subsequence-anomaly">Subsequence Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#dns-c2">Unusual DNS command-and-control query sequence</a></td>
+</tr>
+<tr>
+<td><a href="#topic-32-autocorrelation-anomaly">Autocorrelation Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#low-and-slow-exfiltration">Repeated low-and-slow exfiltration</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#periodic-c2">periodic command-and-control communication</a></td>
+</tr>
+<tr>
+<td><a href="#topic-33-synchronization-anomaly">Synchronization Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#supply-chain-installation">Compromised software produces synchronized endpoint changes</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#service-disruption">synchronized service errors during disruption</a></td>
+</tr>
+<tr>
+<td><a href="#topic-34-distribution-shift-anomaly">Distribution-Shift Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#dns-enumeration">DNS enumeration changes query distribution</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#obfuscated-content">obfuscated content changes character distribution</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#firewall-impairment">firewall policy shifts toward permissive rules</a></td>
+</tr>
+<tr>
+<td><a href="#topic-41-tail-anomaly">Tail Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#obfuscated-content">Obfuscated content with extreme entropy</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#large-outbound-transfer">large outbound transfer</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#resource-hijacking">resource hijacking with extreme consumption</a></td>
+</tr>
+<tr>
+<td><a href="#topic-43-entropy-anomaly">Entropy Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#obfuscated-content">Encoded or obfuscated content</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#dns-c2">DNS carrying encoded command-and-control data</a></td>
+</tr>
+<tr>
+<td><a href="#topic-48-multivariate-combination-anomaly">Multivariate Combination Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#phishing-delivery">Phishing message with unusual combined features</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#valid-account-abuse">valid-account use from an unexpected context</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#privileged-container">privileged container with an unusual runtime profile</a></td>
+</tr>
+<tr>
+<td><a href="#topic-60-sequence-order-anomaly">Sequence-Order Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#phishing-execution-sequence">Delivered content followed by process execution</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#powershell-abuse">PowerShell abuse sequence</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#lateral-tool-transfer">lateral tool transfer followed by execution</a></td>
+</tr>
+<tr>
+<td><a href="#topic-61-transition-anomaly">Transition Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#public-app-exploitation">Public request followed by an application child process</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#process-injection">process injection write-to-execution transition</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#data-staging">data collection followed by staging</a></td>
+</tr>
+<tr>
+<td><a href="#topic-69-edge-anomaly">Edge Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#phishing-delivery">First-seen sender-recipient relationship</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#account-manipulation">new privilege relationship</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#remote-service-lateral-movement">new lateral-administration path</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#web-service-exfiltration">new exfiltration destination</a></td>
+</tr>
+<tr>
+<td><a href="#topic-70-subgraph-anomaly">Subgraph Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#process-injection">Unusual process-injection relationship pattern</a></td>
+</tr>
+<tr>
+<td><a href="#topic-74-graph-path-length-anomaly">Graph-Path-Length Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#account-manipulation">Unexpected path to privilege</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#remote-service-lateral-movement">unusual lateral-administration path</a></td>
+</tr>
+<tr>
+<td><a href="#topic-75-graph-evolution-anomaly">Graph-Evolution Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#account-manipulation">Privilege graph abruptly restructures</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#password-spraying">password spraying expands the authentication graph</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#internal-service-scanning">internal scanning rapidly grows the communication graph</a></td>
+</tr>
+<tr>
+<td><a href="#topic-78-fan-out-anomaly">Fan-Out Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#external-service-scanning">External service scanning</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#password-spraying">password spraying</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#account-enumeration">account enumeration</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#remote-service-lateral-movement">lateral movement across many systems</a></td>
+</tr>
+<tr>
+<td><a href="#topic-84-rare-category-anomaly">Rare-Category Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#dns-enumeration">Rare DNS query type during enumeration</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#command-interpreter-execution">rare command-interpreter argument pattern</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#kerberoasting">unusual service-ticket encryption category</a></td>
+</tr>
+<tr>
+<td><a href="#topic-85-novel-category-anomaly">Novel-Category Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#powershell-abuse">First-seen PowerShell script feature</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#service-persistence">new system service</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#mail-forwarding-rule">new forwarding destination</a></td>
+</tr>
+<tr>
+<td><a href="#topic-86-category-combination-anomaly">Category-Combination Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#supply-chain-installation">Unexpected package-publisher combination</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#trusted-binary-proxy-execution">trusted binary in an unusual execution context</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#data-staging">unusual process-path archive creation</a></td>
+</tr>
+<tr>
+<td><a href="#topic-87-categorical-distribution-anomaly">Categorical-Distribution Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#public-web-enumeration">Public web enumeration changes response-code composition</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#cloud-enumeration">cloud enumeration changes API action mix</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#ransomware-encryption">ransomware changes file-extension distribution</a></td>
+</tr>
+<tr>
+<td><a href="#topic-91-cross-source-inconsistency-anomaly">Cross-Source Inconsistency Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#phishing-execution-sequence">Message or file activity followed by unexpected process execution</a></td>
+</tr>
+<tr>
+<td><a href="#topic-92-missing-correspondence-anomaly">Missing-Correspondence Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#indicator-removal">Expected telemetry disappears after indicator removal</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#tool-disablement">sensor heartbeat disappears after tool disablement</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#recovery-impairment">expected backup does not occur</a></td>
+</tr>
+<tr>
+<td><a href="#topic-111-persistent-anomaly">Persistent Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#low-and-slow-exfiltration">Repeated low-and-slow exfiltration</a>, <a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#web-service-c2">persistent web-service command-and-control traffic</a></td>
+</tr>
+<tr>
+<td><a href="#topic-113-emerging-anomaly">Emerging Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#resource-hijacking">Resource hijacking produces an emerging consumption trend</a></td>
+</tr>
+<tr>
+<td><a href="#topic-114-cascading-anomaly">Cascading Anomaly</a></td>
+<td><a href="https://1200km.com/anomaly-detection-atlas/attack-statistical-anomaly-mapping/#ransomware-encryption">Ransomware encryption spreads across directories</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="topic-interpretation-principles">Interpretation Principles</h3>
+<ol>
+<li><strong>Anomaly does not mean error.</strong> An unusual observation can be valid, important, or expected under an unmodeled context.</li>
+<li><strong>Anomaly does not mean harmful.</strong> Statistical deviation describes improbability or inconsistency, not value judgment.</li>
+<li><strong>Rarity alone is insufficient.</strong> Rare observations may belong to legitimate minority populations or heavy-tailed distributions.</li>
+<li><strong>The baseline defines the anomaly.</strong> A result is meaningful only when the reference population, context, window, and assumptions are explicit.</li>
+<li><strong>Multiple labels may apply.</strong> An anomaly can belong to several categories because each category describes a different statistical property.</li>
+<li><strong>Model failure can resemble anomaly.</strong> Misspecification, drift, missing variables, and measurement errors must be investigated.</li>
+<li><strong>Aggregation can hide anomalies.</strong> Group-level stability can conceal offsetting or localized deviations.</li>
+<li><strong>High-dimensional data require structure.</strong> Distance and density become unreliable without suitable scaling, feature selection, or representation learning.</li>
+<li><strong>Time changes expectations.</strong> Stationarity should not be assumed when trends, cycles, regimes, or drift are plausible.</li>
+<li><strong>Statistical significance is not practical significance.</strong> Large samples can make negligible deviations statistically detectable.</li>
+</ol>
+<h3 id="topic-academic-references">Academic References</h3>
+<ol>
+<li>Chandola, V., Banerjee, A., and Kumar, V. (2009). Anomaly detection: A survey. <em>ACM Computing Surveys</em>, 41(3), Article 15. <a href="https://doi.org/10.1145/1541880.1541882">https://doi.org/10.1145/1541880.1541882</a></li>
+<li>Aggarwal, C. C. (2017). <em>Outlier Analysis</em> (2nd ed.). Springer. <a href="https://doi.org/10.1007/978-3-319-47578-3">https://doi.org/10.1007/978-3-319-47578-3</a></li>
+<li>Barnett, V., and Lewis, T. (1994). <em>Outliers in Statistical Data</em> (3rd ed.). Wiley.</li>
+<li>Hodge, V. J., and Austin, J. (2004). A survey of outlier detection methodologies. <em>Artificial Intelligence Review</em>, 22, 85-126. <a href="https://doi.org/10.1023/B:AIRE.0000045502.10941.a9">https://doi.org/10.1023/B:AIRE.0000045502.10941.a9</a></li>
+<li>Pang, G., Shen, C., Cao, L., and van den Hengel, A. (2021). Deep learning for anomaly detection: A review. <em>ACM Computing Surveys</em>, 54(2), Article 38. <a href="https://doi.org/10.1145/3439950">https://doi.org/10.1145/3439950</a></li>
+<li>Knorr, E. M., and Ng, R. T. (1998). Algorithms for mining distance-based outliers in large datasets. In <em>Proceedings of the 24th International Conference on Very Large Data Bases</em>, 392-403.</li>
+<li>Breunig, M. M., Kriegel, H.-P., Ng, R. T., and Sander, J. (2000). LOF: Identifying density-based local outliers. In <em>Proceedings of the 2000 ACM SIGMOD International Conference on Management of Data</em>, 93-104. <a href="https://doi.org/10.1145/335191.335388">https://doi.org/10.1145/335191.335388</a></li>
+<li>Schubert, E., Zimek, A., and Kriegel, H.-P. (2014). Local outlier detection reconsidered: A generalized view on locality with applications to spatial, video, and network outlier detection. <em>Data Mining and Knowledge Discovery</em>, 28, 190-237. <a href="https://doi.org/10.1007/s10618-012-0300-z">https://doi.org/10.1007/s10618-012-0300-z</a></li>
+<li>Pimentel, M. A. F., Clifton, D. A., Clifton, L., and Tarassenko, L. (2014). A review of novelty detection. <em>Signal Processing</em>, 99, 215-249. <a href="https://doi.org/10.1016/j.sigpro.2013.12.026">https://doi.org/10.1016/j.sigpro.2013.12.026</a></li>
+<li>Cameron, A. C., and Trivedi, P. K. (2013). <em>Regression Analysis of Count Data</em> (2nd ed.). Cambridge University Press. <a href="https://doi.org/10.1017/CBO9781139013567">https://doi.org/10.1017/CBO9781139013567</a></li>
+<li>Cook, R. J., and Lawless, J. F. (2007). <em>The Statistical Analysis of Recurrent Events</em>. Springer. <a href="https://doi.org/10.1007/978-0-387-69810-6">https://doi.org/10.1007/978-0-387-69810-6</a></li>
+<li>Gupta, M., Gao, J., Aggarwal, C. C., and Han, J. (2014). Outlier detection for temporal data: A survey. <em>IEEE Transactions on Knowledge and Data Engineering</em>, 26(9), 2250-2267. <a href="https://doi.org/10.1109/TKDE.2013.184">https://doi.org/10.1109/TKDE.2013.184</a></li>
+<li>Blázquez-García, A., Conde, A., Mori, U., and Lozano, J. A. (2021). A review on outlier/anomaly detection in time series data. <em>ACM Computing Surveys</em>, 54(3), Article 56. <a href="https://doi.org/10.1145/3444690">https://doi.org/10.1145/3444690</a></li>
+<li>Truong, C., Oudre, L., and Vayatis, N. (2020). Selective review of offline change point detection methods. <em>Signal Processing</em>, 167, 107299. <a href="https://doi.org/10.1016/j.sigpro.2019.107299">https://doi.org/10.1016/j.sigpro.2019.107299</a></li>
+<li>Torrence, C., and Compo, G. P. (1998). A practical guide to wavelet analysis. <em>Bulletin of the American Meteorological Society</em>, 79(1), 61-78. <a href="https://doi.org/10.1175/1520-0477(1998)079%3C0061:APGTWA%3E2.0.CO;2">https://doi.org/10.1175/1520-0477(1998)079&lt;0061:APGTWA&gt;2.0.CO;2</a></li>
+<li>Hyndman, R. J., and Athanasopoulos, G. (2021). <em>Forecasting: Principles and Practice</em> (3rd ed.). OTexts. <a href="https://otexts.com/fpp3/">https://otexts.com/fpp3/</a></li>
+<li>Gama, J., Žliobaitė, I., Bifet, A., Pechenizkiy, M., and Bouchachia, A. (2014). A survey on concept drift adaptation. <em>ACM Computing Surveys</em>, 46(4), Article 44. <a href="https://doi.org/10.1145/2523813">https://doi.org/10.1145/2523813</a></li>
+<li>Moreno-Torres, J. G., Raeder, T., Alaiz-Rodríguez, R., Chawla, N. V., and Herrera, F. (2012). A unifying view on dataset shift in classification. <em>Pattern Recognition</em>, 45(1), 521-530. <a href="https://doi.org/10.1016/j.patcog.2011.06.019">https://doi.org/10.1016/j.patcog.2011.06.019</a></li>
+<li>Quiñonero-Candela, J., Sugiyama, M., Schwaighofer, A., and Lawrence, N. D., eds. (2009). <em>Dataset Shift in Machine Learning</em>. MIT Press.</li>
+<li>Coles, S. (2001). <em>An Introduction to Statistical Modeling of Extreme Values</em>. Springer. <a href="https://doi.org/10.1007/978-1-4471-3675-0">https://doi.org/10.1007/978-1-4471-3675-0</a></li>
+<li>Rousseeuw, P. J., and Leroy, A. M. (1987). <em>Robust Regression and Outlier Detection</em>. Wiley. <a href="https://doi.org/10.1002/0471725382">https://doi.org/10.1002/0471725382</a></li>
+<li>Cook, R. D. (1977). Detection of influential observation in linear regression. <em>Technometrics</em>, 19(1), 15-18. <a href="https://doi.org/10.1080/00401706.1977.10489493">https://doi.org/10.1080/00401706.1977.10489493</a></li>
+<li>Zimek, A., Schubert, E., and Kriegel, H.-P. (2012). A survey on unsupervised outlier detection in high-dimensional numerical data. <em>Statistical Analysis and Data Mining</em>, 5(5), 363-387. <a href="https://doi.org/10.1002/sam.11161">https://doi.org/10.1002/sam.11161</a></li>
+<li>Chandola, V., Banerjee, A., and Kumar, V. (2012). Anomaly detection for discrete sequences: A survey. <em>IEEE Transactions on Knowledge and Data Engineering</em>, 24(5), 823-839. <a href="https://doi.org/10.1109/TKDE.2010.235">https://doi.org/10.1109/TKDE.2010.235</a></li>
+<li>van der Aalst, W. M. P. (2016). <em>Process Mining: Data Science in Action</em> (2nd ed.). Springer. <a href="https://doi.org/10.1007/978-3-662-49851-4">https://doi.org/10.1007/978-3-662-49851-4</a></li>
+<li>Akoglu, L., Tong, H., and Koutra, D. (2015). Graph based anomaly detection and description: A survey. <em>Data Mining and Knowledge Discovery</em>, 29, 626-688. <a href="https://doi.org/10.1007/s10618-014-0365-y">https://doi.org/10.1007/s10618-014-0365-y</a></li>
+<li>Freeman, L. C. (1978). Centrality in social networks conceptual clarification. <em>Social Networks</em>, 1(3), 215-239. <a href="https://doi.org/10.1016/0378-8733(78)90021-7">https://doi.org/10.1016/0378-8733(78)90021-7</a></li>
+<li>Page, L., Brin, S., Motwani, R., and Winograd, T. (1999). <em>The PageRank Citation Ranking: Bringing Order to the Web</em>. Stanford InfoLab Technical Report 1999-66. <a href="http://ilpubs.stanford.edu:8090/422/">http://ilpubs.stanford.edu:8090/422/</a></li>
+<li>Ranshous, S., Shen, S., Koutra, D., Harenberg, S., Faloutsos, C., and Samatova, N. F. (2015). Anomaly detection in dynamic networks: A survey. <em>WIREs Computational Statistics</em>, 7(3), 223-247. <a href="https://doi.org/10.1002/wics.1347">https://doi.org/10.1002/wics.1347</a></li>
+<li>Ma, X., Wu, J., Xue, S., Yang, J., Zhou, C., Sheng, Q. Z., Xiong, H., and Akoglu, L. (2023). A comprehensive survey on graph anomaly detection with deep learning. <em>IEEE Transactions on Knowledge and Data Engineering</em>, 35(12), 12012-12038. <a href="https://doi.org/10.1109/TKDE.2021.3118815">https://doi.org/10.1109/TKDE.2021.3118815</a></li>
+<li>Shekhar, S., Lu, C.-T., and Zhang, P. (2003). A unified approach to detecting spatial outliers. <em>GeoInformatica</em>, 7, 139-166. <a href="https://doi.org/10.1023/A:1023455925009">https://doi.org/10.1023/A:1023455925009</a></li>
+<li>Kou, Y., Lu, C.-T., and Chen, D. (2006). Spatial weighted outlier detection. In <em>Proceedings of the 2006 SIAM International Conference on Data Mining</em>, 614-618. <a href="https://doi.org/10.1137/1.9781611972764.71">https://doi.org/10.1137/1.9781611972764.71</a></li>
+<li>Atluri, G., Karpatne, A., and Kumar, V. (2018). Spatio-temporal data mining: A survey of problems and methods. <em>ACM Computing Surveys</em>, 51(4), Article 83. <a href="https://doi.org/10.1145/3161602">https://doi.org/10.1145/3161602</a></li>
+<li>Smets, K., and Vreeken, J. (2011). The odd one out: Identifying and characterising anomalies. In <em>Proceedings of the 2011 SIAM International Conference on Data Mining</em>, 804-815. <a href="https://doi.org/10.1137/1.9781611972818.69">https://doi.org/10.1137/1.9781611972818.69</a></li>
+<li>Taha, A., and Hadi, A. S. (2019). Anomaly detection methods for categorical data: A review. <em>ACM Computing Surveys</em>, 52(2), Article 38. <a href="https://doi.org/10.1145/3312739">https://doi.org/10.1145/3312739</a></li>
+<li>Gao, J., Fan, W., Turaga, D. S., Parthasarathy, S., and Han, J. (2011). A spectral framework for detecting inconsistency across multi-source object relationships. In <em>2011 IEEE 11th International Conference on Data Mining</em>, 1050-1055. <a href="https://doi.org/10.1109/ICDM.2011.82">https://doi.org/10.1109/ICDM.2011.82</a></li>
+<li>Wang, S., Liu, J., Yu, G., Liu, X., Zhou, S., Zhu, E., Yang, Y., Yin, J., and Yang, W. (2024). Multiview deep anomaly detection: A systematic exploration. <em>IEEE Transactions on Neural Networks and Learning Systems</em>, 35(2), 1651-1665. <a href="https://doi.org/10.1109/TNNLS.2022.3184723">https://doi.org/10.1109/TNNLS.2022.3184723</a></li>
+<li>Hendrycks, D., and Gimpel, K. (2017). A baseline for detecting misclassified and out-of-distribution examples in neural networks. In <em>International Conference on Learning Representations</em>. <a href="https://arxiv.org/abs/1610.02136">https://arxiv.org/abs/1610.02136</a></li>
+<li>Hendrycks, D., Mazeika, M., and Dietterich, T. (2019). Deep anomaly detection with outlier exposure. In <em>International Conference on Learning Representations</em>. <a href="https://arxiv.org/abs/1812.04606">https://arxiv.org/abs/1812.04606</a></li>
+<li>Yang, J., Zhou, K., Li, Y., and Liu, Z. (2021). Generalized out-of-distribution detection: A survey. <em>arXiv preprint arXiv:2110.11334</em>. <a href="https://doi.org/10.48550/arXiv.2110.11334">https://doi.org/10.48550/arXiv.2110.11334</a></li>
+<li>Gneiting, T., and Raftery, A. E. (2007). Strictly proper scoring rules, prediction, and estimation. <em>Journal of the American Statistical Association</em>, 102(477), 359-378. <a href="https://doi.org/10.1198/016214506000001437">https://doi.org/10.1198/016214506000001437</a></li>
+<li>Rubin, D. B. (1976). Inference and missing data. <em>Biometrika</em>, 63(3), 581-592. <a href="https://doi.org/10.1093/biomet/63.3.581">https://doi.org/10.1093/biomet/63.3.581</a></li>
+<li>Little, R. J. A., and Rubin, D. B. (2019). <em>Statistical Analysis with Missing Data</em> (3rd ed.). Wiley. <a href="https://doi.org/10.1002/9781119482260">https://doi.org/10.1002/9781119482260</a></li>
+<li>Cochran, W. G. (1977). <em>Sampling Techniques</em> (3rd ed.). Wiley.</li>
+<li>Dasu, T., and Johnson, T. (2003). <em>Exploratory Data Mining and Data Cleaning</em>. Wiley. <a href="https://doi.org/10.1002/0471448354">https://doi.org/10.1002/0471448354</a></li>
+<li>Rousseeuw, P. J., and van Zomeren, B. C. (1990). Unmasking multivariate outliers and leverage points. <em>Journal of the American Statistical Association</em>, 85(411), 633-639. <a href="https://doi.org/10.1080/01621459.1990.10474920">https://doi.org/10.1080/01621459.1990.10474920</a></li>
+<li>Chawla, N. V., and Gionis, A. (2013). k-means--: A unified approach to clustering and outlier detection. In <em>Proceedings of the 2013 SIAM International Conference on Data Mining</em>, 189-197. <a href="https://doi.org/10.1137/1.9781611972832.21">https://doi.org/10.1137/1.9781611972832.21</a></li>
+<li>Lazarevic, A., and Kumar, V. (2005). Feature bagging for outlier detection. In <em>Proceedings of the Eleventh ACM SIGKDD International Conference on Knowledge Discovery in Data Mining</em>, 157-166. <a href="https://doi.org/10.1145/1081870.1081891">https://doi.org/10.1145/1081870.1081891</a></li>
+</ol>

@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import { Script } from 'node:vm';
+import { illustratedEdition } from './build-anomaly-atlas-2-book.mjs';
 const base=resolve(import.meta.dirname,'../content/anomaly-atlas-2');
 const read=name=>readFileSync(resolve(base,name),'utf8');
 const data=name=>JSON.parse(brotliDecompressSync(readFileSync(resolve(base,name+'.json.br'))));
@@ -37,8 +38,7 @@ export function stageAtlas2(site){
   // Local, authored controllers run in a shadow tree. No eval or executable inline markup.
   put(name+'.mjs','export const template='+JSON.stringify('<style>'+css+read('reader.css')+'</style><div class="sheet" data-name="AA2-'+id+'">'+view+'</div>')+';\nexport function start(document){\n'+code+'\n}\n');
  }
- const teasers=catalog.items.map(({title,id})=>'<li><a href="?figure='+id+'">'+id+' · '+title.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</a></li>').join('\n');
- put('index.html',read('index.template').replace('<!--figure-index-->',teasers));
+ put('index.html',illustratedEdition(read,catalog,figures));
  put('atlas.js',read('atlas.js'));
  put('atlas.css',read('atlas.css'));
  put('catalog.json',JSON.stringify(catalog));
@@ -49,7 +49,7 @@ export function stageAtlas2(site){
   const p=resolve(site,path);if(!existsSync(p))continue;
   const html=readFileSync(p,'utf8');
   if(html.includes(marker))continue;
-  const link='<a href="/anomaly-atlas-2/">Anomaly Atlas 2 · Explore 220 visual examples</a>';
+  const link='<a href="/anomaly-atlas-2/">Anomaly Atlas 2 · Read the illustrated research</a>';
   const next=path.startsWith('anomaly-detection')?
    html.replace(/<\/body>/i,marker+'<aside class="ttp-ecosystem-links" aria-label="Anomaly Atlas 2"><h2>Anomaly Atlas 2</h2><p>'+link+' covering anomaly detection, statistics and evidence quality.</p></aside></body>'):
    html.replace('<h2>Anomaly Detection Atlas</h2>',match=>match+marker+'<p>'+link+'</p>');

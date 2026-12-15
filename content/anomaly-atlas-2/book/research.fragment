@@ -1,0 +1,700 @@
+<h2 id="3-mapping-anomalies-to-the-attck-lifecycle">Mapping Anomalies to ATT&amp;CK Tactics</h2>
+<p>ATT&amp;CK organizes adversary objectives and behavior; it is not a required chronological lifecycle. An intrusion may repeat, skip or combine tactics. A statistical feature is not an ATT&amp;CK technique, and neither establishes actor attribution.</p>
+<p><strong>Version boundary:</strong> this revision uses Enterprise ATT&amp;CK v19.2. The April 2026 v19 release split the former Defense Evasion grouping into Stealth and Defense Impairment. The original article predates that release. Historical vendor strings such as <code>DefenseEvasion:IAMUser/AnomalousBehavior</code> remain vendor identifiers; they must not be silently renamed to match ATT&amp;CK. <a href="https://attack.mitre.org/resources/updates/updates-april-2026/">MITRE release notes</a>.</p>
+<p>The following are <strong>author-proposed analytical opportunities</strong>, not measured coverage rankings. Original section anchors are retained for existing links.</p>
+<div class="aa-table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th>Tactic</th>
+<th>Candidate observation</th>
+<th>Context needed / important blind spot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reconnaissance</td>
+<td>Request rate, target spread, unusual URI access</td>
+<td>Target-side requests can expose active reconnaissance; external/passive activity may require third-party visibility. Background scanning is common.</td>
+</tr>
+<tr>
+<td>Resource Development</td>
+<td>New lookalike domains or infrastructure relationships</td>
+<td>Often outside enterprise logs; external monitoring can still support anomaly analysis. Acquisition alone does not prove malicious intent.</td>
+</tr>
+<tr>
+<td>Initial Access</td>
+<td>Authentication failures, new identity/device relationships</td>
+<td>Distributed sources and valid credentials weaken per-IP rules. Tenant-local correlation may still help.</td>
+</tr>
+<tr>
+<td>Execution</td>
+<td>Unexpected process ancestry or application behavior</td>
+<td>In-process execution may not create a child process; application maintenance can create unusual children.</td>
+</tr>
+<tr>
+<td>Persistence</td>
+<td>New credentials, application permissions, scheduled tasks</td>
+<td>Check actual persistence semantics. VM creation or an MFA reset alone is not proof of persistence.</td>
+</tr>
+<tr>
+<td>Privilege Escalation</td>
+<td>Unexpected role assignment or privilege transition</td>
+<td>Review actor, approved change and effective permissions. Kerberoasting itself belongs under Credential Access.</td>
+</tr>
+<tr>
+<td>Stealth</td>
+<td>Unusual execution location, masquerading or concealed relationships</td>
+<td>This anchor preserves the old grouping's URL; it does not imply that the old grouping and Stealth are identical.</td>
+</tr>
+<tr>
+<td>Defense Impairment</td>
+<td>Audit-policy changes, security-service interruption, log clearing</td>
+<td>Independent collector health distinguishes disabled collection from an ordinary outage.</td>
+</tr>
+<tr>
+<td>Credential Access</td>
+<td>Unusual service-ticket requests, replication access, LSASS access</td>
+<td>Validate audit coverage, encryption types and approved replication sources.</td>
+</tr>
+<tr>
+<td>Discovery</td>
+<td>New enumeration tools, directory-query shape</td>
+<td>Administrative inventory and troubleshooting can look similar.</td>
+</tr>
+<tr>
+<td>Lateral Movement</td>
+<td>New identity/source/destination edges</td>
+<td>Requires asset roles, remote logon context and approved administration paths.</td>
+</tr>
+<tr>
+<td>Collection</td>
+<td>New data sources, object-access breadth</td>
+<td>A newly assigned project can legitimately expand access.</td>
+</tr>
+<tr>
+<td>Command and Control</td>
+<td>Destination novelty, periodicity, DNS structure</td>
+<td>Legitimate agents beacon; jitter, encrypted resolvers and sensor placement limit visibility.</td>
+</tr>
+<tr>
+<td>Exfiltration</td>
+<td>Unusual exports, downloads or outbound destinations</td>
+<td>Distinguish bytes, records, unique objects and audit-event counts. Provider-side transfers may bypass endpoint sensors.</td>
+</tr>
+<tr>
+<td>Impact</td>
+<td>File-change bursts, availability loss, destructive commands</td>
+<td>Backups, migration and recovery operations can resemble components of the pattern.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Map the observed behavior first, then identify the possible statistic. Do not infer a group from an anomaly tag or infer detector success from a valid technique ID. The <a href="#anomaly-evidence-index">case register</a> records those boundaries separately.</p>
+<!--F23-->
+<h2 id="4-documented-campaigns-and-detection-hypotheses">Documented campaigns and detection hypotheses</h2>
+<p>These investigations illustrate opportunities and limitations. <strong>Source-reported</strong> means the named investigator reports the activity; <strong>inferred</strong> means a detection hypothesis developed here. None of the following accounts represents a replay of a victim's private telemetry.</p>
+<h3 id="41-sunburst--unc2452-2020">4.1 SUNBURST / UNC2452 (2020)</h3>
+<p><strong>Source-reported:</strong> Mandiant documented a trojanized SolarWinds component, delayed activation and encoded information in DNS names. Its initial investigation also described TEARDROP reading a file with a likely fake JPEG header before loading a payload; the executable itself should not be described as a JPEG. <a href="https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor/">Initial investigation</a>, <a href="https://cloud.google.com/blog/topics/threat-intelligence/sunburst-additional-technical-details/">technical follow-up</a>.</p>
+<p><strong>Inferred:</strong> investigate DNS-label structure, destination novelty and the originating process together. Dormancy complicates short lookbacks but does not itself supply an outbound-network observation. Neither the source nor this research establishes a universal entropy cutoff, an above-baseline entropy measurement at victims, or inevitable detection by a DNS analytic. Sysmon image-load telemetry is not a guarantee of visibility into manual or reflective loading.</p>
+<!--F24-->
+<h3 id="42-hafnium--exchange-proxylogon-2021">4.2 HAFNIUM / Exchange ProxyLogon (2021)</h3>
+<p><strong>Source-reported:</strong> Microsoft described exploitation of Exchange vulnerabilities followed by webshell deployment. Its separate post-exploitation investigation described multiple actors and tools; observations from that broader set must not all be attributed to HAFNIUM. <a href="https://www.microsoft.com/en-us/security/blog/2021/03/02/hafnium-targeting-exchange-servers/">HAFNIUM investigation</a>, <a href="https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/">post-exploitation analysis</a>.</p>
+<p><strong>Inferred:</strong> correlate unusual web requests, ASPX writes, and shell execution descending from a web worker. Ordinary IIS logs do not contain arbitrary request bodies. Process fields differ between native 4688, Sysmon and EDR schemas; normalize them explicitly. Custom applications may legitimately invoke shells, so role and change context matter. Later native IIS-module campaigns are a separate evidence set; no claim about them is derived from the original HAFNIUM report here.</p>
+<!--F25-->
+<h3 id="43-conti-ransomware-20212022">4.3 Conti Ransomware (2021–2022)</h3>
+<p><strong>Source-reported:</strong> the selected BazarCall investigation describes a progression through Trickbot and Cobalt Strike to Conti. It is one intrusion account, not a composite timeline for every Conti affiliate. The earlier IcedID-proxy detail and unmatched elapsed-time claims are not retained as facts of this incident. <a href="https://thedfirreport.com/2021/08/01/bazarcall-to-conti-ransomware-via-trickbot-and-cobalt-strike/">The DFIR Report</a>.</p>
+<p><strong>Inferred:</strong> correlate enumeration, remote administration, share access, service creation and security-setting changes by identity and host. AdFind prevalence must be measured locally; its execution does not guarantee that every EDR alerts. Shadow-copy deletion can occur during legitimate administration. For Defender, collect its own Operational channel: event 5001 reports disabled real-time protection and 5007 a configuration change. Registry telemetry can supplement these records but does not replace them. <a href="https://learn.microsoft.com/en-us/defender-endpoint/troubleshoot-microsoft-defender-antivirus">Defender event reference</a>.</p>
+<!--F26-->
+<h3 id="44-apt34--oilrig-dns-tunneling-20182024">4.4 APT34 / OilRig DNS Tunneling (2018–2024)</h3>
+<p><strong>Source-reported:</strong> Unit 42's RDAT investigation describes OilRig-associated tooling with several communication mechanisms and an email/steganography variant. Mechanisms differ by sample and version. The separate Talos DNSpionage investigation does not, by itself, establish an OilRig attribution. <a href="https://unit42.paloaltonetworks.com/oilrig-novel-c2-channel-steganography/">RDAT investigation</a>, <a href="https://blog.talosintelligence.com/dnspionage-campaign-targets-middle-east/">DNSpionage investigation</a>.</p>
+<p><strong>Inferred:</strong> evaluate label structure, unique-label counts, record types, timing, destinations and process context. TXT-heavy legitimate workloads exist; a TXT:A ratio above one is not intrinsically malicious. Full labels are necessary for label-entropy analysis, not for every possible endpoint, traffic-volume or DNS-behavior detector. No universal label-length, entropy or cadence threshold is validated here.</p>
+<!--F27-->
+<h3 id="45-moveit--cl0p-campaign-2023">4.5 MOVEit / Cl0p Campaign (2023)</h3>
+<p><strong>Source-reported:</strong> Mandiant described exploitation of MOVEit Transfer and LEMURLOOT, including its custom HTTP headers, database interaction and creation of a MOVEit application account named <code>HealthCheckService</code> / <code>Health Check Service</code>. It also described retrieval of Azure storage settings from the database. This is not evidence that a Windows user was created or that a particular configuration file was read. <a href="https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft">Mandiant investigation</a>.</p>
+<p><strong>Inferred:</strong> correlate webshell writes/access, application account and session changes, database activity and exports. Windows event 4720 does not represent this SQL-backed account operation. A familiar-looking name alone is not proof of a malicious account, and a normal HTTP status does not establish benign use.</p>
+<!--F28-->
+<h3 id="46-midnight-blizzard--cozy-bear-20232024">4.6 Midnight Blizzard / Cozy Bear (2023–2024)</h3>
+<p><strong>Source-reported:</strong> Microsoft described password spraying against a legacy test account without MFA, residential proxies, malicious applications and Exchange <code>full_access_as_app</code> permission abuse. Generic Microsoft Graph mail scopes must not be substituted for the incident's actual permission. <a href="https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/">January 25 investigation</a>.</p>
+<p>Microsoft's March update separately reported that some activity, including password sprays, increased by as much as tenfold in February relative to January. This is not a January observation or a measurement of total attack volume. <a href="https://msrc.microsoft.com/blog/2024/03/update-on-microsoft-actions-following-attack-by-nation-state-actor-midnight-blizzard/">March update</a>.</p>
+<p><strong>Inferred:</strong> combine tenant/account-level failures with consent, application ownership, credentials and EWS access. Provider-wide visibility can add context that a tenant lacks; this does not establish that tenant-local analytics cannot detect distributed activity. Missing prior history is a cold-start problem, not proof of innocence.</p>
+<!--F29-->
+<h3 id="47-scattered-spider--unc3944-2023">4.7 Scattered Spider / UNC3944 (2023)</h3>
+<p><strong>Source-reported:</strong> Mandiant's June 2024 investigation describes help-desk social engineering, identity abuse and SaaS data theft involving legitimate integration tools. Its cluster label should not be treated as identical membership across every vendor name or as proof of attribution for every publicly named victim. <a href="https://cloud.google.com/blog/topics/threat-intelligence/unc3944-targets-saas-applications/">UNC3944 investigation</a>.</p>
+<p><strong>Inferred:</strong> join factor changes to subsequent sessions and sensitive application actions using actual account and tenant keys. A failed MFA event is not necessarily a denied push or a fraud report. Provider-side transfers may bypass the customer's endpoint and perimeter monitoring, but visibility varies: identity, application, connector, provider and destination records may still exist. Do not claim that an extortion demand is the only possible discovery path.</p>
+<!--F30-->
+<h3 id="48-storm-0558-and-oauth-abuse-campaigns-2023">4.8 Storm-0558 and OAuth Abuse Campaigns (2023)</h3>
+<p><strong>Source-reported — Storm-0558:</strong> the actor used an acquired Microsoft account consumer signing key to forge tokens. The key was not itself forged. The CSRB documents the State Department's June 2023 discovery and alerts from its custom <strong>Big Yellow Taxi</strong> rule using <code>MailItemsAccessed</code>. Customer-side detection did work; failure by the provider to discover the compromise independently is a different claim. <a href="https://www.cisa.gov/sites/default/files/2024-03/CSRB%20Review%20of%20the%20Summer%202023%20MEO%20Intrusion%20Final_508c.pdf">CSRB investigation, incident narrative</a>.</p>
+<p>This is an important positive example of the article's thesis: available audit data, a contextual analytic and analyst investigation contributed to discovery. However, the public account does not provide the complete production query, thresholds, negative corpus or denominator needed to reproduce its performance. This article does not reconstruct the private rule or assign it precision/recall. Historical licensing constraints must not be presented as current product requirements. <a href="https://learn.microsoft.com/en-us/purview/audit-log-investigate-accounts">Current mailbox-audit guidance</a>.</p>
+<p><strong>Source-reported — Storm-1283:</strong> this separate financially motivated activity involved OAuth applications and Azure compute used for cryptomining. It is not part of the Storm-0558 intrusion. <a href="https://www.microsoft.com/en-us/security/blog/2023/12/12/threat-actors-misuse-oauth-applications-to-automate-financially-driven-attacks/">Microsoft, December 12, 2023</a>.</p>
+<p><strong>Inferred:</strong> unexpected application-to-resource relationships can guide investigation. VM creation by a service principal is also normal automation; principal ownership, role, change history and workload purpose are essential.</p>
+<!--F31-->
+<h3 id="49-volt-typhoon-20232024">4.9 Volt Typhoon (2023–2024)</h3>
+<p><strong>Source-reported:</strong> Microsoft describes credential extraction with <code>ntdsutil</code> IFM against domain controllers, alongside living-off-the-land activity and proxy infrastructure. The execution host and any remote initiation host must be distinguished. <a href="https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/">Microsoft, May 24, 2023</a>.</p>
+<p><strong>Inferred:</strong> examine IFM creation <strong>on a domain controller</strong> by an unexpected principal or outside approved backup activity, particularly with subsequent staging and movement. A non-DC-only filter misses the relevant execution context. Process arguments are useful but not the only evidence: file, authentication, network and change records can contribute.</p>
+<p>For log clearing, distinguish Security event <strong>1102</strong> from <strong>104</strong> in the System channel from the Eventlog provider. Record which channel was cleared; do not map <code>wevtutil cl System</code> to Security 1102. Collection gaps require independent health evidence before attributing intentional impairment. Legitimate maintenance remains a competing explanation. <a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-1102">Security 1102 reference</a>.</p>
+<!--F32-->
+<h3 id="410-apt41--winnti--messagetap-2019-and-m-trends-2025-exfiltration-2024">4.10 APT41 / Winnti — MESSAGETAP and Database Exfiltration</h3>
+<p><strong>Source-reported — MESSAGETAP:</strong> Mandiant describes a 64-bit ELF data miner on Linux SMS servers. It checks for configuration files, reads and removes them after loading, then uses libpcap to inspect traffic and save selected content. The polling phase is not a continuing configuration refresh, and the report does not describe the program as a shared library. <a href="https://cloud.google.com/blog/topics/threat-intelligence/messagetap-who-is-reading-your-text-messages/">Mandiant, October 2019</a>.</p>
+<p><strong>Inferred:</strong> investigate unexpected packet-capture capability, process provenance and sensitive output files. Merely loading libpcap is not proof of malicious behavior; capturing packets can be part of legitimate operations.</p>
+<p><strong>Source-reported — database theft:</strong> Mandiant's July 2024 APT41 investigation describes SQLULDR2 for Oracle data export and PINEGROVE for transfer to OneDrive. This directly supports the account; a generic M-Trends citation is insufficient. <a href="https://cloud.google.com/blog/topics/threat-intelligence/apt41-arisen-from-dust">APT41 Has Arisen From the DUST</a>.</p>
+<p><strong>Inferred:</strong> evaluate unexpected exports and new storage destinations against the database server's role and approved jobs. Both an export utility and cloud storage can be legitimate.</p>
+<!--F33-->
+<h3 id="411-cisa-aa22277a--impacket-lateral-movement-in-defense-industrial-base-compromise-2022">4.11 CISA AA22–277A — Impacket Lateral Movement in Defense Industrial Base Compromise (2022)</h3>
+<p>The advisory reports Impacket and data theft without assigning a named actor. Tool names do not identify an execution mode: <code>secretsdump.py</code> is not synonymous with DCSync, and ordinary <code>wmiexec.py</code> execution is not a permanent WMI event subscription. <a href="https://www.cisa.gov/news-events/cybersecurity-advisories/aa22-277a">CISA AA22–277A</a>.</p>
+<p><strong>Inferred:</strong> correlate remote logons and WMI-related process ancestry; examine replication-specific evidence where DCSync is suspected. WMI Operational 5861 concerns permanent subscription activity, not every remote WMI execution. TCP/135 followed by dynamic RPC ports is not sufficient to identify DRSUAPI. Event 4662 also needs configured auditing and source enrichment, discussed below.</p>
+<!--F34-->
+<h3 id="412-lazarus-group--dprk--3cx-supply-chain-2023">4.12 Lazarus Group / DPRK — 3CX Supply Chain (2023)</h3>
+<p><strong>Source-reported:</strong> SentinelOne reported behavioral detections starting March 22, before public disclosure of the compromised 3CX application. In the Windows chain, GitHub-hosted icon files carried encoded C2 information; they should not be described as executable content downloaded from GitHub. <a href="https://www.sentinelone.com/blog/smoothoperator-ongoing-campaign-trojanizes-3cx-software-in-software-supply-chain-attack/">SentinelOne investigation</a>.</p>
+<p><strong>Inferred:</strong> investigate unusual destinations and subsequent execution associated with a normally trusted application. A valid signature is not a benign verdict. Vendor-reported detection is evidence of those observations, not an independent comparison of all EDR products or proof that a proposed destination-rarity rule would perform equally well.</p>
+<!--F35-->
+<h2 id="5-detection-by-log-source-and-security-device">Detection by Log Source and Security Device</h2>
+<p>A telemetry contract states what must actually be collected: provider/channel, event version, fields, entity keys, clock, parser, retention, collection health and enrichment. A vendor feature list is not a measurement of coverage. Verify prerequisites with generated test activity and raw records before writing analytics against normalized fields.</p>
+<!--F36-->
+<h3 id="51-windows-security-event-log">5.1 Windows Security Event Log</h3>
+<p>Do not infer effective audit settings from a universal default. OS version, machine role, policy inheritance and forwarding filters matter. Event 4648 belongs to Logon auditing; the earlier blanket statement that it is disabled by default was wrong. Inspect effective policy with the read-only <code>auditpol /get /category:*</code>, then test generation and forwarding. <a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/audit-policy-recommendations">Microsoft audit recommendations</a>.</p>
+<div class="aa-table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th>Event / channel</th>
+<th>Required collection or meaning</th>
+<th>Interpretation boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4624, 4625, 4648 / Security</td>
+<td>Audit Logon, with relevant success/failure policy</td>
+<td>Successful/failed logon and explicit credentials are different events; none alone identifies credential theft.</td>
+</tr>
+<tr>
+<td>4672 / Security</td>
+<td>Audit Special Logon</td>
+<td>Privileges assigned to a session are not proof of an exploit or unexpected escalation.</td>
+</tr>
+<tr>
+<td>4688 / Security</td>
+<td>Audit Process Creation; separate command-line inclusion policy</td>
+<td>Native process creation and Sysmon are independent pipelines. Command lines may contain sensitive information.</td>
+</tr>
+<tr>
+<td>4662 / Security, on DC</td>
+<td>Directory Service Access auditing and an applicable object SACL</td>
+<td>Missing events can mean missing auditing. A SACL selects audited actions; it does not grant replication permission.</td>
+</tr>
+<tr>
+<td>4720, 4728, 4732, 4756 / Security</td>
+<td>Appropriate account/group-management auditing</td>
+<td>Windows objects only; not arbitrary application-database accounts.</td>
+</tr>
+<tr>
+<td>4769 / Security, on DC</td>
+<td>Audit Kerberos Service Ticket Operations</td>
+<td>Successful service-ticket requests are normal. Capture encryption type, requester and target fields available in that event version.</td>
+</tr>
+<tr>
+<td>4776 / Security</td>
+<td>Audit Credential Validation</td>
+<td>Appears on the authority validating credentials: a DC for domain accounts or the relevant computer for local accounts.</td>
+</tr>
+<tr>
+<td>4697, 4698, 5140 / Security</td>
+<td>Security System Extension, Other Object Access Events, File Share respectively</td>
+<td>Confirm effective policy; service/task/share activity has legitimate uses.</td>
+</tr>
+<tr>
+<td>7045 / System</td>
+<td>Service Control Manager</td>
+<td>New service installation; a separate provider/channel from Security 4697.</td>
+</tr>
+<tr>
+<td>1102 / Security; 104 / System</td>
+<td>Security-log clearing versus Eventlog-provider log-clear records</td>
+<td>Inspect the actual cleared channel. A cleared log and a forwarding interruption are different observations.</td>
+</tr>
+<tr>
+<td>5001, 5007 / Defender Operational</td>
+<td>Real-time protection disabled; configuration changed</td>
+<td>Preserve old/new settings and actor context where available; maintenance can be legitimate.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Field definitions: <a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4688">4688</a>, <a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4662">4662</a>, <a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4776">4776</a>. Verify fields against raw XML rather than assuming that an indexer's aliases are universal.</p>
+<!--F37-->
+<h3 id="52-sysmon">5.2 Sysmon</h3>
+<p>Use the <a href="https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon">Sysmon event reference</a> and record the installed version and configuration hash. Useful event families include process creation (1), network connections (3), driver/image loads (6/7), remote threads (8), process access (10), file creation (11), registry changes (12–14), pipes (17/18), DNS (22) and supported process-tampering observations (25).</p>
+<p>Collection and filtering determine availability. Image-load events do not guarantee coverage of manual mapping. Event 8's inferred start-module/function fields can be empty; an empty field or parser-generated <code>Unknown</code> is not proof of shellcode. Likewise an unresolved event-10 call trace is not proof of injected code. Named pipes associated with tooling are leads, not immutable tool identities.</p>
+<!--F38-->
+<h3 id="53-edr-platforms">5.3 EDR Platforms</h3>
+<p>EDR can supply process, file, memory, identity and network evidence that raw audit logs lack. Preserve raw event IDs, sensor health, event times, host identity and detection provenance. Vendor-reported capabilities and detections must remain labeled as such; this research does not rank products, reproduce proprietary models, or guarantee built-in alert names and licensing.</p>
+<p>For example, Microsoft documents <code>DeviceProcessEvents</code> as an advanced-hunting table. Confirm the available columns and ingestion before porting a process-lineage analytic. Exact sensor-event counts, proprietary model inventories and unsupported release-year claims have been removed from the operational guidance. <a href="https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table">Microsoft table reference</a>.</p>
+<!--F39-->
+<h3 id="54-network-detection-and-response">5.4 Network Detection and Response</h3>
+<p>For Zeek, record sensor placement, packet loss, version, loaded scripts and packages. <code>dns.log</code> uses <code>TTLs</code>, not <code>TTL</code>; <code>conn.log</code> provides directional connection metadata. TLS, certificate, file-hash and fingerprint fields depend on analyzers and configuration. JA3/JA3S are not guaranteed stock fields in every <code>ssl.log</code>. <a href="https://docs.zeek.org/en/v8.2.1/reference/logs/dns.html">Zeek DNS schema</a>, <a href="https://docs.zeek.org/en/lts/reference/logs/ssl.html">Zeek TLS logging</a>.</p>
+<p>TLS-extension randomization weakens order-sensitive JA3 stability for affected browsers. JA4 addresses extension-order sensitivity, but neither fingerprint is an actor identity or proof of malware; libraries are shared and fingerprints can be imitated. Record the implementation and normalize consistently before comparing sensors. <a href="https://blog.cloudflare.com/ja4-signals/">Cloudflare's JA4 explanation</a>.</p>
+<!--F40-->
+<h3 id="55-identity-and-access-management-platforms">5.5 Identity and Access Management Platforms</h3>
+<p>Entra risk detections mix behavioral analytics, threat intelligence, leaked credentials and user reporting. Do not describe every detection as an anomaly model or every denied MFA challenge as a user fraud report. Verify the actual detection type, licensing, configuration and retained events. <a href="https://learn.microsoft.com/en-us/entra/id-protection/concept-identity-protection-risks">Entra risk catalog</a>.</p>
+<p>Okta's catalog includes <code>user.mfa.factor.update</code>, <code>user.session.impersonation.initiate</code> and <code>user.account.privilege.grant</code>. Their identifiers are not invented. Interpret outcome, reason, factor, actor and target together; a generic failure does not establish MFA fatigue. <a href="https://developer.okta.com/docs/reference/api/event-types/">Okta event catalog</a>.</p>
+<!--F41-->
+<h3 id="56-cloud-security-services">5.6 Cloud Security Services</h3>
+<p>Cloud analytics require the relevant accounts, regions, event categories and resource-level logging. A control-plane log does not automatically contain every data access. Provider-native detections may use context unavailable in exported logs; a local reproduction must declare that difference.</p>
+<p><strong>AWS documentation inconsistency:</strong> GuardDuty lists <code>GenerateDbAuthToken</code> among credential-access anomalous APIs, while RDS states that CloudTrail does not track token generation. Preserve both statements rather than calling the article's vendor citation invented or assuming an observable CloudTrail event. This revision does not implement a detector dependent on that event. <a href="https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_finding-types-iam.html">GuardDuty IAM findings</a>, <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html">RDS IAM authentication limitations</a>.</p>
+<p>Sentinel anomaly rules provide deviations for investigation and correlation. Use the selected template's documented requirements rather than asserting a universal learning period or assuming that an anomaly is an incident. <a href="https://learn.microsoft.com/en-us/azure/sentinel/work-with-anomaly-rules">Sentinel anomaly-rule guidance</a>.</p>
+<!--F42-->
+<h3 id="57-dns-security">5.7 DNS Security</h3>
+<p>Full DNS labels allow lexical analysis. Resolver logs, endpoint DNS events and network sensors observe different parts of the path; caches, encryption and collection gaps affect coverage. Specify whether the metric concerns a leftmost label, all labels below a registrable domain, or the entire name. A public-suffix-aware parser is required if the analytic groups by registrable domain.</p>
+<h4 id="shannon-entropy-for-dns-anomaly-detection">Shannon Entropy for DNS Anomaly Detection</h4>
+<p>Empirical character entropy is <code>H = -sum(p(c) * log2(p(c)))</code>, in bits per character. It measures the symbol-frequency distribution, not semantic randomness or maliciousness. For a label of length n over alphabet A, its upper bound is <code>log2(min(n, |A|))</code>. A short word's low maximum entropy does not calibrate a cutoff for a long encoded label; a structured sequence with distinct characters can have high empirical entropy.</p>
+<p>Normalize casing and label selection, handle internationalized names explicitly, and test legitimate encoded names. Section 8's implementation is an ASCII-label feature extractor, not a tunneling verdict. No SUNBURST-specific entropy range or universal alert threshold is claimed.</p>
+<!--F43-->
+<h3 id="58-saas-audit-logs">5.8 SaaS Audit Logs</h3>
+<p>Separate event counts, distinct objects, records and bytes. The example below counts download audit events; it does not infer bytes from <code>OfficeObjectId</code>. If authoritative object sizes or transfer counters are available, document that separate enrichment and its limitations.</p>
+<p>For Microsoft 365, verify workload auditing and retention for operations such as <code>MailItemsAccessed</code>, <code>FileDownloaded</code> and <code>FileSyncDownloadedFull</code>. Current mailbox auditing must not inherit historical licensing assumptions. Application grants and service-principal activity may require Entra audit data in addition to workload logs. <a href="https://learn.microsoft.com/en-us/purview/audit-log-investigate-accounts">Mailbox investigation guidance</a>, <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/officeactivity">OfficeActivity schema</a>.</p>
+<!--F44-->
+<h3 id="59-detection-source-prioritization-matrix">5.9 Detection Source Prioritization Matrix</h3>
+<p>Unmeasured fidelity ratings have been replaced with a planning matrix. No universal deployment order is implied.</p>
+<div class="aa-table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Evidence to collect before choosing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Which source closes an important visibility gap?</td>
+<td>Threat model, important assets and currently missing behaviors</td>
+</tr>
+<tr>
+<td>Can the proposed fields actually be collected?</td>
+<td>Raw samples, policy, sensor health, schema and license verification</td>
+</tr>
+<tr>
+<td>Can operations sustain the source?</td>
+<td>Measured volume, storage/retention, privacy needs and ownership</td>
+</tr>
+<tr>
+<td>Does the analytic add value?</td>
+<td>Held-out alerts, legitimate workload controls, missed cases and analyst workload</td>
+</tr>
+<tr>
+<td>Is prioritization justified?</td>
+<td>Local benefit and cost, not a vendor name or an unsupported High/Medium/Low score</td>
+</tr>
+</tbody>
+</table></div>
+<!--F45-->
+<h2 id="6-interpreting-identity-and-access-evidence">Interpreting identity and access evidence</h2>
+<h3 id="61-kerberoasting">6.1 Kerberoasting</h3>
+<p>Kerberoasting obtains service-ticket material for offline password recovery. The service key depends on the encryption type: RC4-HMAC and AES must not be explained as the same NTLM-hash encryption mechanism. Ordinary users requesting service tickets is normal authentication behavior. <a href="https://attack.mitre.org/techniques/T1558/003/">MITRE T1558.003</a>.</p>
+<p>Event 4769 can support investigation when the relevant DC auditing is enabled. Preserve requester identity, source address, target service, encryption type, result and event version. A rule limited to RC4 (<code>0x17</code>) cannot claim AES (<code>0x11</code>/<code>0x12</code>) coverage. Broader request breadth and novelty can be considered across encryption types; a low-volume targeted request may evade either approach.</p>
+<p>Do not exclude every machine account or service merely because its name ends in <code>$</code>. Such filtering is an explicit scope reduction with blind spots, not a proof of legitimacy. Section 8 excludes <code>krbtgt</code> from its service-breadth example, keeps computer principals visible, and reports encryption types rather than treating RC4 as a verdict. The distinct-service count is only as meaningful as the service identifier emitted by the source.</p>
+<!--F46-->
+<h3 id="62-dcsync">6.2 DCSync</h3>
+<p>Replication abuse uses directory replication permissions to retrieve credential material. A tool name alone does not establish this mode. For event 4662, configure Directory Service Access auditing and an applicable SACL on the domain object. The SACL controls auditing; the DACL and effective directory permissions determine access. <a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4662">Microsoft 4662 reference</a>.</p>
+<p>Relevant extended-right GUIDs include Get-Changes (<code>1131f6aa-9c07-11d1-f79f-00c04fc2dcd2</code>), Get-Changes-All (<code>1131f6ad-9c07-11d1-f79f-00c04fc2dcd2</code>) and Get-Changes-In-Filtered-Set (<code>89e95b76-444d-4c62-991a-0facbeda640c</code>). Interpret these with the control-access bit (<code>0x100</code>), object type and complete session evidence. They need not all appear in one event, and one matching right does not prove successful credential extraction.</p>
+<p>Event 4662 has no native client-IP field. Correlate to a suitable logon record using the same DC, normalized logon identifier and bounded event time. Preserve unresolved or ambiguous correlations rather than dropping the candidate or inventing an address. Validate parser aliases and logon-ID reuse.</p>
+<p>Approved replication should be an inventory-backed, time-bounded principal/source relationship. Entra Connect, backup and identity systems need verified exceptions—not blanket <code>MSOL_*</code>, <code>AADConnect*</code> or computer-account exclusions. Compromise of an approved source remains a blind spot. The provided rule reports candidates; it does not silently discard approved-looking accounts.</p>
+<!--F47-->
+<h3 id="63-pass-the-hash">6.3 Pass-the-Hash</h3>
+<p>Pass-the-Hash uses captured credential material to perform authentication without the cleartext password. It does not transmit the NTLM hash directly as a password; distinguish the hash from the challenge-response exchange. <a href="https://attack.mitre.org/techniques/T1550/002/">MITRE T1550.002</a>.</p>
+<p>Target-side NTLM network logons (4624, type 3) are common and do not by themselves identify PtH. A null subject SID or zero key length is not proof that there was no earlier interactive session on the source. Source-side type 9 (<code>NewCredentials</code>) with <code>seclogo</code> is a useful additional hunting view for some implementations, but can also occur with legitimate alternate-credential workflows. Other PtH implementations need not produce that pattern. <a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624">Microsoft 4624 fields</a>.</p>
+<p>Correlate identity, source process, destination, authentication and authorized administration. Absence of a prior event is meaningful only with adequate collection, retention and clock alignment. Section 8 intentionally returns two different evidence classes, not a binary PtH classification.</p>
+<!--F48-->
+<h3 id="64-lsass-credential-dumping-sysmon-event-10">6.4 LSASS Credential Dumping (Sysmon Event 10)</h3>
+<p>LSASS process access can support credential-access investigations, but legitimate security and diagnostic software also accesses it. <code>GrantedAccess</code> is a bitmask: <code>0x1010</code> combines VM read and limited query information; <code>0x1410</code> additionally includes query information. These masks do not certify malicious intent. <a href="https://learn.microsoft.com/en-us/windows/win32/procthread/process-security-and-access-rights">Microsoft process-access rights</a>.</p>
+<p>Use the source/target process identifiers, actual access rights, signer/hash, ancestry, call trace and available memory evidence. An unresolved call trace is not proof of injection. A familiar filename, signature or trusted directory is not a safe universal exclusion. Exceptions require provenance, scope, owner, expiry and periodic review; they can otherwise conceal abuse of a trusted process.</p>
+<!--F49-->
+<h2 id="7-visibility-limits-and-competing-explanations">Visibility limits and competing explanations</h2>
+<p>Separate reported tradecraft from untested claims about defeating a specific detector.</p>
+<div class="aa-table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Evidence or analytical implication</th>
+<th>What this research does not establish</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Distributed activity</td>
+<td>Midnight Blizzard's residential proxies motivate identity-level correlation alongside source-level counts.</td>
+<td>That all tenant-local analytics failed or that every source stayed below every threshold.</td>
+</tr>
+<tr>
+<td>Valid accounts and native tools</td>
+<td>Volt Typhoon motivates role, actor and change-context analysis.</td>
+<td>That native commands are indistinguishable in every available source, or command lines are the only evidence.</td>
+</tr>
+<tr>
+<td>In-process behavior</td>
+<td>A detector requiring a child process misses activity that does not create one.</td>
+<td>That Sysmon image-load or remote-thread events cover every injection mechanism.</td>
+</tr>
+<tr>
+<td>Low-rate collection</td>
+<td>Small transfers can avoid a large-transfer rule; longer windows may expose accumulation.</td>
+<td>A measured recall advantage without replay and representative benign traffic.</td>
+</tr>
+<tr>
+<td>Provider-side activity</td>
+<td>Some SaaS transfers bypass a customer's endpoint/perimeter sensors.</td>
+<td>That no identity, application, provider or destination evidence exists.</td>
+</tr>
+<tr>
+<td>Baseline contamination</td>
+<td>Including the scored event in training or accepting attacker activity as normal can mask deviations.</td>
+<td>That a specific historical actor poisoned a particular model unless a source documents it.</td>
+</tr>
+<tr>
+<td>Collection interruption</td>
+<td>Missing logs reduce observability and may distort statistical denominators.</td>
+<td>That a missing event proves deliberate evasion rather than outage, filtering, retention or parser failure.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The campaign-specific sources and boundaries are in Section 4. For an operational analytic, publish its expected blind spots next to the query—not only in a distant disclaimer.</p>
+<!--F50-->
+<h2 id="8-detection-engineering-patterns-and-logic-examples">Detection Engineering Patterns and Logic Examples</h2>
+<h3 id="81-four-core-design-patterns">8.1 Four Core Design Patterns</h3>
+<p><strong>Rarity in role:</strong> compare equivalent entities and tasks rather than the entire estate. Role membership itself must be trustworthy and updated after legitimate changes.</p>
+<p><strong>Rate plus shape:</strong> combine count, distinct targets, distinct sources and ordering. A fixed time bin has boundary effects; longer or overlapping windows introduce additional cost and deduplication requirements.</p>
+<p><strong>State change:</strong> inspect a new permission, identity relationship or configuration state against policy and approved change. A deterministic condition is not the same as a deterministic malicious verdict.</p>
+<p><strong>Corroboration:</strong> combine independent evidence while measuring what each extra gate removes. If a gate intersects a candidate set, it can remove true positives as well as false positives. Do not promise improved precision without a recall trade-off.</p>
+<!--F51-->
+<h3 id="82-detection-logic-examples">8.2 Detection Logic Examples</h3>
+<p>The canonical implementations are eight KQL files under <code>research/anomaly-validation/queries/</code> in the companion repository. This section is generated from those files; edits belong in the files, not in duplicated snippets. The old broken SPL/KQL exports remain in an explicitly historical download, not as deployment recipes.</p>
+<p><strong>Contract:</strong> these queries use the named normalized tables in the <a href="https://1200km.com/articles/research/anomaly-validation/contracts.json">telemetry contract</a>. They are not drop-in queries for an unspecified Sentinel connector. Fixture execution establishes syntax and selected logic behavior; live ingestion, identity enrichment, scheduling, production thresholds and analyst outcomes require separate validation. No Splunk execution is claimed by converting an SPL example to KQL.</p>
+<h4 id="distributed-password-spray--rate-and-shape">Distributed Password Spray — Rate and Shape</h4>
+<p>The example selects result <code>50126</code> as one invalid-credential class, not every nonzero status. It joins only attempted identities within the same tenant, requires success after that identity's last failure, and uses a bounded follow-up period. <code>50140</code> is an interaction interruption, not generic completed success. <a href="https://learn.microsoft.com/en-us/entra/identity-platform/reference-error-codes">Microsoft error-code reference</a>, <a href="https://learn.microsoft.com/en-us/kusto/query/join-time-window">Kusto time-window joins</a>.</p>
+<p>The numeric thresholds are fixture parameters. Shared proxies and identity outages can create similar patterns; success afterward does not prove compromise. This analytic deliberately requires a burst and subsequent success, so failure-only spraying, unresolved identities and sufficiently low-volume activity fall outside its scope. Its fixed-bin boundary blind spot is an explicit regression test, not hidden by reporting only positive cases.</p>
+<pre tabindex="0"><code class="language-kusto">// Normalized SigninEvents; illustrative parameters, not calibrated production settings.
+let Window = 15m;
+let Followup = 30m;
+let MinFailures = 6;
+let MinAccounts = 3;
+let MinSources = 2;
+let Events = SigninEvents
+    | where isnotempty(TenantId) and isnotempty(UserId) and isnotempty(EventId)
+    | summarize arg_max(TimeGenerated, *) by TenantId, EventId;
+let Failures = Events
+    | where ResultType == &quot;50126&quot; and isnotempty(IPAddress)
+    | extend WindowStart = bin(TimeGenerated, Window);
+let Bursts = Failures
+    | summarize Failures=count(), Accounts=count_distinct(UserId), Sources=count_distinct(IPAddress)
+        by TenantId, WindowStart
+    | where Failures &gt;= MinFailures and Accounts &gt;= MinAccounts and Sources &gt;= MinSources;
+let Attempted = Failures
+    | summarize FirstFailure=min(TimeGenerated), LastFailure=max(TimeGenerated)
+        by TenantId, UserId, WindowStart
+    | join kind=inner Bursts on TenantId, WindowStart;
+Attempted
+| join kind=inner (Events | where ResultType == &quot;0&quot;
+    | project TenantId, UserId, SuccessTime=TimeGenerated, SuccessEventId=EventId, SuccessIP=IPAddress)
+    on TenantId, UserId
+| where SuccessTime &gt; LastFailure and SuccessTime &lt;= LastFailure + Followup
+| project TenantId, UserId, WindowStart, FirstFailure, LastFailure,
+    SuccessTime, SuccessEventId, SuccessIP, Failures, Accounts, Sources
+| order by TenantId asc, UserId asc, SuccessTime asc
+</code></pre>
+<h4 id="kerberoasting--rc4-tgs-volume">Kerberoasting — Service-Request Breadth</h4>
+<p>This version reports encryption types and includes AES instead of asserting that RC4 alone covers Kerberoasting. It excludes <code>krbtgt</code> from this service-breadth view without excluding all computer principals. The threshold of five distinct service identifiers is illustrative. The public single-ticket recording is deliberately not modified or repeated to make this rule fire: a volume detector can miss a real low-volume technique example.</p>
+<pre tabindex="0"><code class="language-kusto">// WindowsEvents normalized as documented in contracts.json. Five is a test parameter.
+WindowsEvents
+| where EventID == 4769 and ResultCode == &quot;0&quot;
+| where isnotempty(Principal) and isnotempty(ServiceName)
+| extend ServiceName=tolower(ServiceName)
+| where ServiceName !~ &quot;krbtgt&quot; and not(ServiceName startswith &quot;krbtgt/&quot;)
+| summarize arg_max(TimeGenerated, *) by Computer, EvidenceId
+| extend WindowStart=bin(TimeGenerated, 15m)
+| summarize Requests=count(), DistinctServices=count_distinct(ServiceName),
+    Services=make_set(ServiceName, 100), EncryptionTypes=make_set(EncryptionType, 10)
+    by Principal, SourceIP, WindowStart
+| where DistinctServices &gt;= 5
+| order by Principal asc, WindowStart asc
+</code></pre>
+<h4 id="dcsync--replication-guids-from-non-dc-account">DCSync — Replication-Right Access</h4>
+<p>Return each candidate access, including computer principals and separate-right events. Source enrichment is a bounded same-DC/logon-ID join; unresolved and ambiguous addresses remain visible. An approved-source review belongs after this evidence-preserving stage. The 24-hour correlation bound is a test configuration, not proof that logon IDs cannot be reused. Validate session uniqueness and stale-address handling in the actual environment.</p>
+<pre tabindex="0"><code class="language-kusto">// Candidate replication-right access, NOT proof of successful credential extraction.
+let Candidates = WindowsEvents
+    | where EventID == 4662
+    | where binary_and(AccessMask, 256) != 0
+    | where ObjectType =~ &quot;domainDNS&quot; or ObjectType contains &quot;19195a5b-6da0-11d0-afd3-00c04fd930c9&quot;
+    | where Properties contains &quot;1131f6aa-9c07-11d1-f79f-00c04fc2dcd2&quot;
+        or Properties contains &quot;1131f6ad-9c07-11d1-f79f-00c04fc2dcd2&quot;
+        or Properties contains &quot;89e95b76-444d-4c62-991a-0facbeda640c&quot;
+    | summarize arg_max(TimeGenerated, *) by Computer, EvidenceId
+    | project Computer, EvidenceId, ReplicationTime=TimeGenerated, Principal, LogonId, Properties;
+let Correlation = Candidates
+    | where isnotempty(LogonId)
+    | join kind=inner (WindowsEvents | where EventID == 4624 and isnotempty(LogonId)
+        | project Computer, LogonId, LogonTime=TimeGenerated, CorrelatedIP=SourceIP) on Computer, LogonId
+    | where LogonTime &lt;= ReplicationTime and LogonTime &gt;= ReplicationTime - 24h
+    | where isnotempty(CorrelatedIP) and CorrelatedIP != &quot;-&quot;
+    | summarize CandidateIPs=make_set(CorrelatedIP, 100) by Computer, EvidenceId
+    | extend SourceIP=iff(array_length(CandidateIPs) == 1, tostring(CandidateIPs[0]), &quot;&quot;),
+        SourceStatus=iff(array_length(CandidateIPs) == 1, &quot;correlated&quot;, &quot;ambiguous&quot;);
+Candidates
+| join kind=leftouter Correlation on Computer, EvidenceId
+| extend SourceStatus=iff(isempty(SourceStatus), &quot;unresolved&quot;, SourceStatus)
+| project Computer, EvidenceId, ReplicationTime, Principal, LogonId, Properties, SourceIP, SourceStatus
+| order by Computer asc, EvidenceId asc
+</code></pre>
+<h4 id="pass-the-hash--ntlm-network-logon-heuristic">Pass-the-Hash — Authentication Hunting Views</h4>
+<p>These are broad hunting outputs: source-side alternate-credential context and target-side NTLM network authentication. They intentionally include legitimate activity and do not assign a malicious verdict. Correlate them with process and identity evidence; missing one view does not exclude PtH.</p>
+<pre tabindex="0"><code class="language-kusto">// Two hunting views, not an authentication-attack classifier.
+WindowsEvents
+| where EventID == 4624
+| extend EvidenceClass=case(
+    LogonType == 9 and LogonProcess =~ &quot;seclogo&quot;, &quot;source-new-credentials&quot;,
+    LogonType == 3 and AuthenticationPackage =~ &quot;NTLM&quot;, &quot;target-ntlm-network&quot;,
+    &quot;outside-scope&quot;)
+| where EvidenceClass != &quot;outside-scope&quot;
+| summarize arg_max(TimeGenerated, *) by Computer, EvidenceId
+| project TimeGenerated, Computer, EvidenceId, Principal, SourceIP, LogonId, EvidenceClass
+| order by EvidenceId asc
+</code></pre>
+<h4 id="lsass-credential-access--sysmon-event-10">LSASS Credential Access — Sysmon Event 10</h4>
+<p>The query identifies VM-read access to LSASS. It does not equate every matching process with a credential dumper or every nonmatching access mode with safety. Familiar paths are deliberately retained for review rather than silently allowlisted.</p>
+<pre tabindex="0"><code class="language-kusto">// PROCESS_VM_READ candidates. No trusted-path or process-name auto-exclusion.
+EndpointEvents
+| where Provider == &quot;Microsoft-Windows-Sysmon&quot; and EventID == 10
+| where TargetImage endswith &quot;\\lsass.exe&quot;
+| where binary_and(GrantedAccess, 16) != 0
+| summarize arg_max(TimeGenerated, *) by Computer, EvidenceId
+| project TimeGenerated, Computer, EvidenceId, Image, TargetImage, GrantedAccess, CallTrace
+| order by EvidenceId asc
+</code></pre>
+<h4 id="web-server-process-spawning-shell-interpreter">Web-Server Process Spawning Shell Interpreter</h4>
+<p>This tests a direct parent-child relationship on inventory-confirmed web servers. It does not detect every webshell, indirect descendant, module or in-process action. A legitimate application can match. Do not substitute an ancestor for a direct parent without changing and testing the analytic.</p>
+<pre tabindex="0"><code class="language-kusto">// Direct child relation only; HostRole is inventory enrichment, not guessed from a filename.
+EndpointEvents
+| where Provider == &quot;Microsoft-Windows-Sysmon&quot; and EventID == 1 and HostRole == &quot;web-server&quot;
+| where ParentImage endswith &quot;\\w3wp.exe&quot; or ParentImage endswith &quot;\\UMWorkerProcess.exe&quot;
+| where Image endswith &quot;\\cmd.exe&quot; or Image endswith &quot;\\powershell.exe&quot; or Image endswith &quot;\\pwsh.exe&quot;
+| summarize arg_max(TimeGenerated, *) by Computer, EvidenceId
+| project TimeGenerated, Computer, EvidenceId, Image, ParentImage, CommandLine, HostRole
+| order by EvidenceId asc
+</code></pre>
+<h4 id="dns-tunneling--shannon-entropy-on-subdomain">DNS Tunneling — Shannon Entropy on Subdomain</h4>
+<p>The implementation extracts entropy from a specified ASCII label; it does not classify tunneling. Keep the raw QNAME and extraction provenance upstream. Short labels, valid encoded services, alphabet choices and internationalized names need deliberate handling. A high score on <code>abcdefghijklmnop</code> demonstrates why character entropy is not the same as unpredictable or malicious content.</p>
+<pre tabindex="0"><code class="language-kusto">// Feature extraction, NOT a malicious-domain verdict. One normalized ASCII label per row.
+let Labels = DnsLabels
+    | where isnotempty(EvidenceId) and isnotempty(Label)
+    | extend Label=tolower(Label)
+    | where Label matches regex &quot;^[a-z0-9_-]{1,63}$&quot;
+    | summarize arg_max(TimeGenerated, *) by Sensor, EvidenceId
+    | extend LabelLength=strlen(Label);
+Labels
+| mv-expand CharacterIndex=range(0, LabelLength - 1, 1) to typeof(long)
+| extend Character=substring(Label, toint(CharacterIndex), 1)
+| summarize Occurrences=count() by Sensor, EvidenceId, Label, LabelLength, Character
+| extend P=todouble(Occurrences) / todouble(LabelLength)
+| summarize Entropy=-sum(P * log2(P)) by Sensor, EvidenceId, Label, LabelLength
+| extend LengthBound=log2(todouble(LabelLength))
+| order by EvidenceId asc
+</code></pre>
+<h4 id="saas-bulk-download-anomaly-m365-sharepoint--onedrive">SaaS Bulk Download Anomaly (M365 SharePoint / OneDrive)</h4>
+<p><code>DailyDownloads</code> contains one row per tenant, immutable user and complete UTC calendar day. Independent collection health determines <code>Complete</code>. Missing collection must not become an invented zero. Count deduplicated audit events; do not label the result bytes or unique files. Reject duplicate entity/day rows before scoring.</p>
+<p>The caller supplies <code>EvaluationDay</code>; training excludes that day and the future. The example exposes cold starts and incomplete data instead of silently losing users in an inner join. The zero-MAD fallback and minimum excess are explicit policy parameters, not a universal improvement over z-scores. A seasonal or role-specific model may be more appropriate.</p>
+<pre tabindex="0"><code class="language-kusto">// Complete UTC calendar days; Counts are audit events, not bytes or unique documents.
+// EvaluationDay is supplied explicitly by the caller. Do not tune on the scored day.
+let HistoryDays=28d;
+let MinimumObservedDays=14;
+let MinimumExcess=20.0;
+let MadMultiplier=6.0;
+let History = DailyDownloads
+    | where Day &gt;= EvaluationDay - HistoryDays and Day &lt; EvaluationDay
+    | where Complete and isnotnull(Count) and Count &gt;= 0;
+let Medians = History | summarize Median=percentile(Count, 50), ObservedDays=count() by TenantId, UserId;
+let Baselines = History
+    | join kind=inner Medians on TenantId, UserId
+    | extend Deviation=abs(todouble(Count) - Median)
+    | summarize MAD=percentile(Deviation, 50), Median=take_any(Median), ObservedDays=take_any(ObservedDays)
+        by TenantId, UserId;
+DailyDownloads
+| where Day == EvaluationDay
+| join kind=leftouter Baselines on TenantId, UserId
+| extend ObservedDays=coalesce(ObservedDays, tolong(0))
+| extend Threshold=Median + max_of(MinimumExcess, MadMultiplier * MAD)
+| extend Status=case(
+    not(Complete) or isnull(Count) or Count &lt; 0, &quot;missing-telemetry&quot;,
+    ObservedDays &lt; MinimumObservedDays, &quot;insufficient-history&quot;,
+    todouble(Count) &gt; Threshold, &quot;above-baseline&quot;,
+    &quot;within-baseline&quot;)
+| project TenantId, UserId, Day, Count, ObservedDays, Median, MAD, Threshold, Status
+| order by TenantId asc, UserId asc
+</code></pre>
+<h3 id="83-reproduction-and-evidence-levels">8.3 Reproduction and evidence levels</h3>
+<p>Run the offline checks with Python 3.13 or a compatible Python 3 standard library. Public inputs are small XML log recordings, not executable samples. The downloader pins the repository commit, verifies Git LFS SHA-256 digests and file sizes, and does not execute recorded commands.</p>
+<pre tabindex="0"><code class="language-bash">python3 research/anomaly-validation/run_validation.py
+python3 research/anomaly-validation/run_validation.py --download
+</code></pre>
+<p>For real query-language execution, start the pinned local engine using the instructions in the research README, then run:</p>
+<pre tabindex="0"><code class="language-bash">python3 research/anomaly-validation/run_validation.py \
+  --endpoint http://127.0.0.1:18921 --public-recordings
+</code></pre>
+<p>The Kusto emulator is used only for development and functional tests, not throughput/latency comparisons or product benchmarking. It is not a production Sentinel environment and has no production authentication or ingestion pipeline. <a href="https://learn.microsoft.com/en-us/azure/data-explorer/kusto-emulator-overview">Microsoft emulator limitations</a>.</p>
+<p><strong>Measured functional result:</strong> 34/34 synthetic KQL regression cases and 8/8 offline checks passed. This is test-suite completion, not a detection-accuracy percentage.</p>
+<div class="aa-table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th>Public lab recording</th>
+<th style="text-align:right">Input records</th>
+<th style="text-align:right">Query output rows</th>
+<th>Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dcsync</td>
+<td style="text-align:right">11</td>
+<td style="text-align:right">4</td>
+<td>Candidate observations, not individually labeled true positives.</td>
+</tr>
+<tr>
+<td>lsass-access</td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">24</td>
+<td>Candidate observations, not individually labeled true positives.</td>
+</tr>
+<tr>
+<td>kerberoasting</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+<td>Low-volume case falls below the breadth threshold; known blind spot.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Full outputs, input-record hashes, query hashes, engine identity and limits are in the <a href="https://1200km.com/articles/research/anomaly-validation/functional-results.json">functional report</a>.</p>
+<p>The public recordings are provided by Splunk's Attack Data repository under Apache-2.0, pinned in <code>datasets.json</code>. They are lab activity, not a representative mix of labeled enterprise events. Query output rows are not a true-positive denominator. A recording can contain legitimate background behavior. Zero matches may expose an analytic's scope limitation rather than an ingestion or execution failure. <a href="https://github.com/splunk/attack_data">Dataset repository</a>.</p>
+<!--F52-->
+<h2 id="9-implementation-guidance">Implementation Guidance</h2>
+<h3 id="91-instrument-before-modelling">9.1 Instrument Before Modelling</h3>
+<p>Start with a threat hypothesis and a collection test. Confirm event generation, forwarding, parsing, identity normalization, retention and clock behavior. Record the data that is absent as well as the data that arrives. A valid query over an empty or misparsed table is not detection coverage.</p>
+<p>Treat event time and ingestion time separately. Define allowed lateness, query overlap and stable alert identifiers so retries do not create duplicate incidents. Preserve raw evidence and adapter versions. Host-role or identity enrichment can be wrong; its provenance belongs in the investigation output.</p>
+<h3 id="92-prioritise-by-baseline-stability">9.2 Prioritise by Baseline Stability</h3>
+<p>Choose a baseline only after examining the feature distribution. Counts can be sparse, seasonal and overdispersed. A Poisson model assumes a particular relationship between mean and variance; do not assume it fits authentication or API counts. A z-score can still be a feature, but a normal-tail probability is not justified merely by computing it.</p>
+<p>Median and median absolute deviation (MAD) are candidates for robust location and scale, not universal replacements. A zero MAD is common with sparse counts. Define what happens then; do not divide by zero, discard the entity or pretend a small constant is scientifically calibrated. Consider empirical quantiles, appropriate count models, categorical novelty and seasonal residuals according to the feature and sample size.</p>
+<p>Remove unsupported High/Medium/Low false-positive and fidelity ratings. Until measured, describe anticipated benign explanations and operational requirements. Deterministic rules still require validation: a process relationship, named pipe or snapshot deletion is not structurally equivalent to malicious intent.</p>
+<h3 id="93-building-a-baseline-by-role">9.3 Building a baseline by role</h3>
+<p>Specify the entity, comparison population, observation window and feature units. A user's uploads must not become the baseline for their downloads. A daily total should not be compared directly with a rolling 40-minute count. Different roles, shift patterns, automation and newly onboarded systems can require different treatment.</p>
+<p>TF-IDF is feature weighting, not a clustering algorithm. If using it with clustering, document the representation, normalization, distance function and clustering method separately. Peer membership and model outputs can also expose sensitive personnel information; minimize access and avoid equating deviations with employee misconduct.</p>
+<h3 id="94-accumulate-weak-signals-via-entity-risk-scoring">9.4 Accumulate Weak Signals via Entity Risk Scoring</h3>
+<p>Use entity and causal context, not mere temporal coincidence. Joining every tenant success to every failure burst invents relationships. Correlated sources may duplicate the same underlying event, so adding their scores is not independent corroboration. Calibrate score interpretation and avoid labeling an arbitrary risk score as a probability of maliciousness.</p>
+<p>Separate <strong>investigation priority</strong>, <strong>incident declaration</strong> and <strong>automatic containment</strong>. One reliable, consequential observation may justify immediate investigation. Conversely, several weak or duplicated observations may not justify disruptive action. Record competing explanations and why the next action is proportionate.</p>
+<h3 id="95-validate-with-purple-team-exercises">9.5 Validate with Purple-Team Exercises</h3>
+<p>Use only authorized, isolated test identities and systems. This revision replays recorded logs; it does not launch password sprays, credential extraction or live exploitation. Exercise results should document what ran, what was collected, what matched, what did not, and whether the alert contained usable evidence.</p>
+<p>Positive cases are necessary but insufficient. Include approved replication, alternate-credential administration, software deployment, backups, browser/DNS diversity, scheduled downloads, missing logs, duplicate events and parser changes. A successful lab exercise does not estimate a production false-positive rate.</p>
+<!--F53-->
+<h3 id="96-a-reproducible-statistical-study">9.6 A reproducible statistical study</h3>
+<!--F54-->
+<p>For a real deployment study, predeclare the target population, prediction unit, labels, costs and evaluation period. Separate chronological training, validation and testing; keep future observations out of every feature and baseline. Where relevant, separate campaigns or entities to test generalization. Do not tune on the held-out test or retrospectively select only incidents the detector catches.</p>
+<p>Report confusion counts, alert precision, incident recall, false alerts per observed entity-day, detection delay and investigation workload. Use precision-recall analysis alongside, rather than being reassured solely by, ROC curves in rare-event settings. Labels must distinguish benign, malicious and unresolved; an unlabeled event is not automatically a true negative. Uncertainty should respect clustered entities/incidents rather than treating every log line as independent.</p>
+<p>This revision includes a <strong>seeded synthetic sensitivity experiment</strong> to expose baseline and gate trade-offs. Its numbers describe the generated world, not enterprise performance. The public-recording replay in Section 8 is a separate evidence class. Neither supplies a representative production negative corpus.</p>
+<p><strong>Synthetic experiment, not enterprise performance:</strong> 2688 entity-days across 48 generated entities. Training uses days 0–27, validation 28–41 and the frozen test 42–55. The test contains 26 labeled generated attack entity-days and 646 generated benign entity-days. Parameters are selected on validation, not the test; gated MAD reuses the ungated threshold to isolate the gate's effect.</p>
+<div class="aa-table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th style="text-align:right">TP</th>
+<th style="text-align:right">FP</th>
+<th style="text-align:right">FN</th>
+<th style="text-align:right">TN</th>
+<th style="text-align:right">Precision</th>
+<th style="text-align:right">Recall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>global-z</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">12</td>
+<td style="text-align:right">18</td>
+<td style="text-align:right">634</td>
+<td style="text-align:right">40.0%</td>
+<td style="text-align:right">30.8%</td>
+</tr>
+<tr>
+<td>entity-z</td>
+<td style="text-align:right">14</td>
+<td style="text-align:right">45</td>
+<td style="text-align:right">12</td>
+<td style="text-align:right">601</td>
+<td style="text-align:right">23.7%</td>
+<td style="text-align:right">53.8%</td>
+</tr>
+<tr>
+<td>entity-mad</td>
+<td style="text-align:right">18</td>
+<td style="text-align:right">85</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">561</td>
+<td style="text-align:right">17.5%</td>
+<td style="text-align:right">69.2%</td>
+</tr>
+<tr>
+<td>entity-mad-gated</td>
+<td style="text-align:right">11</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">15</td>
+<td style="text-align:right">638</td>
+<td style="text-align:right">57.9%</td>
+<td style="text-align:right">42.3%</td>
+</tr>
+</tbody>
+</table></div>
+<p>In this constructed example, robust scale is not a free improvement: role variation, sparse counts, scheduled work and legitimate test-period drift affect the results. Corroboration removes both benign alerts and generated attacks. The generator deliberately makes the corroborating signal more likely for attacks; its apparent usefulness is therefore an assumption of this toy world, not a discovery about real telemetry. Read the <a href="https://1200km.com/articles/research/anomaly-validation/synthetic-study.json">study specification and results</a> and <a href="https://1200km.com/articles/research/anomaly-validation/synthetic-study.csv">generated dataset</a>. Reproduce with <code>python3 research/anomaly-validation/statistical_study.py</code>.</p>
+<p>LANL's public authentication data could support a larger, carefully scoped follow-up. Its anonymized DNS relationship data is not suitable for raw-label entropy evaluation, and its red-team labels do not exhaust all behavior. Dataset suitability must be checked per analytic. <a href="https://csr.lanl.gov/data/cyber1/">LANL dataset specification</a>.</p>
+<!--F55-->
+<h3 id="97-revision-reproducibility-and-remaining-work">9.7 Revision, reproducibility and remaining work</h3>
+<p>The machine-readable issue ledger distinguishes textual correction, functional execution, unresolved external evidence and production validation. It reconciles the earlier audit and external review rather than claiming their counts are independent. Download the <a href="https://1200km.com/articles/research/anomaly-fact-audit.md">audit</a>, <a href="https://1200km.com/articles/research/anomaly-validation/bundle.json">validation bundle</a> and <a href="https://1200km.com/articles/research/anomaly-incidents.json">incident register</a>.</p>
+<p>The canonical URL, case anchors and topic tags are retained. Tags indicate relevance, not factual certification. The original Medium edition is not automatically synchronized; publication access is required to update its text and correction notice. No claim of a live Medium correction follows from changing this repository.</p>
+<h2 id="10-conclusion">Conclusion</h2>
+<p>Documented intrusions show that malicious activity can produce observable deviations. Some investigations, including Storm-0558 and 3CX, report detections that contributed to discovery. Other incident-to-anomaly mappings in this article are retrospective hypotheses, not demonstrations that a proposed rule would have caught the intrusion.</p>
+<p>The useful question is not whether an action looks unusual in isolation. It is whether the available telemetry, comparison population and analytic produce evidence that improves an analyst's decision at an acceptable operational cost. A high anomaly score does not establish maliciousness, actor identity or permission to contain a system.</p>
+<p>This revision separates source facts, proposed detection logic, functional tests, public lab-recording observations and a synthetic statistical experiment. It preserves negative results and known blind spots. None of those evidence classes alone establishes production precision, incident recall or universal thresholds.</p>
+<p>The practical sequence is: <strong>verify collection, define the feature, choose and test the baseline, preserve evidence, evaluate benign alternatives, and measure the decision outcome</strong>. Correlation can improve an investigation, but it must not turn unrelated events into a story or conceal what the detector misses.</p>
+<h2 id="11-references">References</h2>
+<h3 id="incident-primary-sources">Incident-source register (September 2026 expansion)</h3>
+<ul>
+<li>Mandiant. <a href="https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion">UNC5537 Targets Snowflake Customer Instances for Data Theft and Extortion</a>. Published 2024-06-10; reviewed 2026-09-21.</li>
+<li>Cloudflare. <a href="https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/">HTTP/2 Rapid Reset: deconstructing the record-breaking attack</a>. Published 2023-10-10; reviewed 2026-09-21.</li>
+<li>Microsoft. <a href="https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/">Midnight Blizzard: Guidance for responders on nation-state attack</a>. Published 2024-01-25; reviewed 2026-09-21.</li>
+<li>Mandiant. <a href="https://cloud.google.com/blog/topics/threat-intelligence/sunburst-additional-technical-details/">SUNBURST Additional Technical Details</a>. Published 2020-12-24; reviewed 2026-09-21.</li>
+<li>ESET. <a href="https://www.welivesecurity.com/2022/04/12/industroyer2-industroyer-reloaded/">Industroyer2: Industroyer reloaded</a>. Published 2022-04-12; reviewed 2026-09-21.</li>
+<li>US Department of Justice. <a href="https://www.justice.gov/archives/opa/pr/former-twitter-employee-found-guilty-acting-agent-foreign-government-and-unlawfully-sharing">Former Twitter Employee Found Guilty of Acting as an Agent of a Foreign Government and Unlawfully Sharing Twitter User Information</a>. Published 2022-08-10; reviewed 2026-09-21.</li>
+<li>US Department of Justice. <a href="https://www.justice.gov/usao-ndca/page/file/1299331/dl?inline=">Superseding indictment, United States v. Abouammo et al., filed July 28, 2020</a>. Published 2020-07-28; reviewed 2026-09-21.</li>
+<li>Microsoft. <a href="https://www.microsoft.com/en-us/security/blog/2023/12/12/threat-actors-misuse-oauth-applications-to-automate-financially-driven-attacks/">Threat actors misuse OAuth applications to automate financially driven attacks</a>. Published 2023-12-12; reviewed 2026-09-21.</li>
+<li>Mandiant. <a href="https://cloud.google.com/blog/topics/threat-intelligence/unc3944-targets-saas-applications/">UNC3944 Targets SaaS Applications</a>. Published 2024-06-13; reviewed 2026-09-21.</li>
+<li>The DFIR Report. <a href="https://thedfirreport.com/2021/08/01/bazarcall-to-conti-ransomware-via-trickbot-and-cobalt-strike/">BazarCall to Conti Ransomware via Trickbot and Cobalt Strike</a>. Published 2021-08-01; reviewed 2026-09-21.</li>
+<li>Microsoft. <a href="https://www.microsoft.com/en-us/msrc/blog/2023/07/microsoft-mitigates-china-based-threat-actor-storm-0558-targeting-of-customer-email">Microsoft mitigates China-based threat actor Storm-0558 targeting of customer email</a>. Published 2023-07-11; reviewed 2026-09-21.</li>
+<li>Mandiant. <a href="https://cloud.google.com/blog/topics/threat-intelligence/messagetap-who-is-reading-your-text-messages/">MESSAGETAP: Who's Reading Your Text Messages?</a>. Published 2019-10-31; reviewed 2026-09-21.</li>
+<li>Microsoft. <a href="https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/">Analyzing attacks taking advantage of the Exchange Server vulnerabilities</a>. Published 2021-03-25; reviewed 2026-09-21.</li>
+<li>Palo Alto Networks Unit 42. <a href="https://unit42.paloaltonetworks.com/oilrig-novel-c2-channel-steganography/">OilRig Targets Middle Eastern Telecommunications Organization and Adds Novel C2 Channel with Steganography to Its Inventory</a>. Published 2020-07-22; reviewed 2026-09-21.</li>
+<li>Sysdig. <a href="https://www.sysdig.com/blog/detect-scarleteel-sysdig-secure">How to Detect SCARLETEEL with Sysdig Secure</a>. Published 2023-03-29; reviewed 2026-09-21.</li>
+<li>Sophos. <a href="https://www.sophos.com/en-us/blog/aukill-edr-killer-malware-abuses-process-explorer-driver">AuKill EDR killer malware abuses Process Explorer driver</a>. Published 2023-04-19; reviewed 2026-09-21.</li>
+<li>Mandiant. <a href="https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft">Zero-Day Vulnerability in MOVEit Transfer Exploited for Data Theft</a>. Published 2023-06-02; reviewed 2026-09-21.</li>
+</ul>
+<h3 id="statistical-and-implementation-references">Statistical and implementation references</h3>
+<ul>
+<li>NIST. <a href="https://csrc.nist.gov/pubs/sp/800/94/final">Guide to Intrusion Detection and Prevention Systems, SP 800–94</a>, 2007.</li>
+<li>Chandola, Banerjee and Kumar. <a href="https://dl.acm.org/doi/10.1145/1541880.1541882">Anomaly Detection: A Survey</a>, 2009; <a href="https://conservancy.umn.edu/server/api/core/bitstreams/108030d3-3bf3-4c58-bd60-77d0644f8359/content">author technical-report version hosted by the University of Minnesota</a>. The publisher endpoint restricted automated access during this revision; the university copy was accessible.</li>
+<li>MITRE. <a href="https://attack.mitre.org/resources/versions/">ATT&amp;CK version history</a> and <a href="https://attack.mitre.org/resources/updates/updates-april-2026/">April 2026 changes</a>. Mapping edition: Enterprise v19.2.</li>
+<li>Microsoft. <a href="https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon">Sysmon reference</a>, <a href="https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4662">Security event 4662</a>, <a href="https://learn.microsoft.com/en-us/kusto/query/join-time-window">Kusto time-window joins</a>, and <a href="https://learn.microsoft.com/en-us/azure/data-explorer/kusto-emulator-overview">Kusto emulator limitations</a>.</li>
+<li>Splunk. <a href="https://github.com/splunk/attack_data/tree/6bc794b7f65562148c872fde1e7412ab3c173f4c">Attack Data repository</a>. Exact recording paths, SHA-256 hashes and license are in the downloadable dataset manifest.</li>
+<li>LANL. <a href="https://csr.lanl.gov/data/cyber1/">Comprehensive, Multi-Source Cyber-Security Events</a>. Proposed follow-up source; not used to generate this revision's results.</li>
+</ul>
+<h3 id="additional-incident-and-correction-references">Additional incident and correction references</h3>
+<ul>
+<li>CSRB. <a href="https://www.cisa.gov/sites/default/files/2024-03/CSRB%20Review%20of%20the%20Summer%202023%20MEO%20Intrusion%20Final_508c.pdf">Review of the Summer 2023 Microsoft Exchange Online Intrusion</a>, 2024.</li>
+<li>Microsoft. <a href="https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/">Volt Typhoon investigation</a>, May 2023.</li>
+<li>Mandiant. <a href="https://cloud.google.com/blog/topics/threat-intelligence/apt41-arisen-from-dust">APT41 Has Arisen From the DUST</a>, July 2024.</li>
+<li>SentinelOne. <a href="https://www.sentinelone.com/blog/smoothoperator-ongoing-campaign-trojanizes-3cx-software-in-software-supply-chain-attack/">SmoothOperator / 3CX investigation</a>, March 2023.</li>
+<li>AWS. <a href="https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_finding-types-iam.html">GuardDuty IAM findings</a> and <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html">RDS IAM authentication limitations</a>. The token-generation observability discrepancy remains unresolved.</li>
+</ul>
+<h3 id="companion-research">Companion research</h3>
+<ul>
+<li><a href="https://1200km.com/anomaly-detection-atlas/">Anomaly Detection Atlas — statistical definitions and detection design</a>.</li>
+<li><a href="https://1200km.com/threat-matrix/">Threat Matrix — behavior-oriented ATT&amp;CK exploration</a>.</li>
+<li><a href="https://1200km.com/adversarygraph/">AdversaryGraph — evidence and investigation workflows</a>. Enrichment and correlation support investigation; they do not validate attribution automatically.</li>
+</ul>
