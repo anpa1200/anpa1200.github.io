@@ -17,3 +17,7 @@ for(const name of ['guides.html','projects.html','labs.html','cti.html','cyber-k
  if(!after.includes(hubMarkup))throw Error('Cannot integrate Atlas into '+name);
  if(args.includes('--check')){if(before!==after)throw Error('Stale Atlas hub '+name);}else if(before!==after)writeFileSync(file,after);
 }
+
+// Include Atlas 2 in the same release and its generated search, sitemap and catalogue.
+import {stageAtlas2} from './build-anomaly-atlas-2.mjs';
+stageAtlas2(i >= 0 && !args.includes('--check') ? root : null);
