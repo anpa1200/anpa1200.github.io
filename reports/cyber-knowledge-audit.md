@@ -9,8 +9,8 @@ This report is generated from deployable source HTML. External URLs are inventor
 | Measure | Result |
 |---|---:|
 | Pages | 15 |
-| Words | 131,941 |
-| Internal links | 4,843 |
+| Words | 131,976 |
+| Internal links | 4,845 |
 | External links | 604 |
 | Broken internal links | 0 |
 | Missing anchors | 0 |
@@ -25,7 +25,7 @@ This report is generated from deployable source HTML. External URLs are inventor
 | [Red Team & Offensive Security](https://1200km.com/cyber-knowledge/red-team.html) | field guide | 25676 | 290 | 594 | 17 | indexable |
 | [Blue Team & Defensive Security](https://1200km.com/cyber-knowledge/blue-team.html) | field guide | 13495 | 162 | 478 | 22 | indexable |
 | [Vulnerability Research & Exploit Development](https://1200km.com/cyber-knowledge/vulnerability-research.html) | field guide | 10707 | 127 | 352 | 42 | indexable |
-| [Malware Analysis & Reverse Engineering](https://1200km.com/cyber-knowledge/malware-analysis.html) | field guide | 7500 | 96 | 345 | 21 | indexable |
+| [Malware Analysis & Reverse Engineering](https://1200km.com/cyber-knowledge/malware-analysis.html) | field guide | 7535 | 96 | 347 | 21 | indexable |
 | [Secure Code & Application Security](https://1200km.com/cyber-knowledge/secure-code.html) | field guide | 7118 | 73 | 351 | 16 | indexable |
 | [Digital Forensics & Incident Response (DFIR)](https://1200km.com/cyber-knowledge/dfir.html) | field guide | 8359 | 71 | 354 | 17 | indexable |
 | [Cloud Security](https://1200km.com/cyber-knowledge/cloud-security.html) | field guide | 8836 | 69 | 364 | 20 | indexable |
