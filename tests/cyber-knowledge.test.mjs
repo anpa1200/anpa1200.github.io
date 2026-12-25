@@ -140,9 +140,10 @@ test('Helping Materials is the canonical collection and Short Guides is only a l
   );
   assert.match(tagContent(helpingMaterials, 'name="robots"'), /index,\s*follow/i);
   assert.equal(collection?.mainEntity?.['@type'], 'ItemList');
-  assert.equal(collection?.mainEntity?.numberOfItems, 6);
-  assert.equal((helpingMaterials.match(/class="article-card"/g) || []).length, 6);
+  assert.equal(collection?.mainEntity?.numberOfItems, 7);
+  assert.equal((helpingMaterials.match(/class="article-card"/g) || []).length, 7);
   assert.match(helpingMaterials, /2026-12-25-cpu-registers-for-malware-analysts/);
+  assert.match(helpingMaterials, /2026-12-25-windows-api-for-malware-analysts/);
   assert.match(helpingMaterials, /pe-file-structure-for-malware-analysis-d93acb97d9f3/);
   assert.match(helpingMaterials, /strings-analysis-for-malware-analysis-turning-391815ee35e2/);
   assert.match(helpingMaterials, /course-review-trainsec-malware-analyst-professional-level-1-203ca89b76a2/);
