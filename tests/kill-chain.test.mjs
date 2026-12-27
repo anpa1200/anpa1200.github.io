@@ -28,6 +28,16 @@ test('rendered stage counts, canonical identity, metadata, and accessible static
   const schema=JSON.parse(text.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);assert.equal(schema.mainEntity.itemListElement.length,rows.length);
  }
 });
+test('catalogue update dates agree with all eight rendered Kill Chain pages',()=>{
+ const overrides=JSON.parse(readFileSync('data/content-catalog.config.json','utf8')).overrides;
+ for(const slug of ['',...data.stages.map(stage=>stage.slug+'/')]){
+  const url=`https://1200km.com/kill-chain/${slug}`;
+  const html=readFileSync(`kill-chain/${slug}index.html`,'utf8');
+  const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  assert.equal(overrides[url].updated_at,data.updated_at,url);
+  assert.equal(schema.dateModified,data.updated_at,url);
+ }
+});
 test('all local source links exist or match exact pinned archive paths',()=>{
  const articleRoot=process.env.KILL_CHAIN_ARCHIVE;
  if(articleRoot){const canonical=JSON.parse(readFileSync(resolve(articleRoot,'src/data/article-catalog.json'),'utf8'));assert.deepEqual(new Set(data.items.filter(i=>i.id.startsWith('archive:')).map(i=>i.url.replace(/\/$/,''))),new Set(canonical.map(i=>i.canonical_url.replace(/\/$/,''))));}
