@@ -8,7 +8,7 @@ const stages = ['Reconnaissance','Weaponization','Delivery','Exploitation','Inst
 test('classic stages, unique identities and explicit coverage decisions',()=>{
  assert.deepEqual(data.stages.map(s=>s.name),stages);
  assert.ok(readFileSync('.github/workflows/pages.yml','utf8').includes(`ARTICLE_ARCHIVE_COMMIT: ${data.archive_commit}`),'Update the reviewed inventory when the published archive pin changes.');
- assert.equal(data.items.filter(i=>i.id.startsWith('archive:')).length,200);
+ assert.equal(data.items.filter(i=>i.id.startsWith('archive:')).length,201);
  assert.equal(data.items.filter(i=>i.kind==='trainsec').length,87);
  assert.equal(new Set(data.items.map(i=>i.id)).size,data.items.length);
  assert.equal(new Set(data.items.map(i=>i.url)).size,data.items.length);
@@ -26,6 +26,16 @@ test('rendered stage counts, canonical identity, metadata, and accessible static
   assert.ok(text.includes('not a mandatory linear sequence'));assert.ok(text.includes('not an official one-to-one mapping'));
   for(const i of rows){const url=i.url.replace('https://1200km.com','');assert.ok(text.includes(`href="${url.replace(/&/g,'&amp;')}"`),i.id);}
   const schema=JSON.parse(text.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);assert.equal(schema.mainEntity.itemListElement.length,rows.length);
+ }
+});
+test('catalogue update dates agree with all eight rendered Kill Chain pages',()=>{
+ const overrides=JSON.parse(readFileSync('data/content-catalog.config.json','utf8')).overrides;
+ for(const slug of ['',...data.stages.map(stage=>stage.slug+'/')]){
+  const url=`https://1200km.com/kill-chain/${slug}`;
+  const html=readFileSync(`kill-chain/${slug}index.html`,'utf8');
+  const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  assert.equal(overrides[url].updated_at,data.updated_at,url);
+  assert.equal(schema.dateModified,data.updated_at,url);
  }
 });
 test('all local source links exist or match exact pinned archive paths',()=>{
